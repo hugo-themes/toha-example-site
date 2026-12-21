@@ -1,0 +1,2538 @@
+<style>
+  #app {
+    --bg-top: #f0f7ff;
+    --bg-bottom: #dfeeff;
+    --ink: #1e293b;
+    --ink-soft: #475569;
+    --ink-muted: #64748b;
+    --border: #cbd5e1;
+    --blue: #2563eb;
+    --blue-light: #dbeafe;
+    --green: #059669;
+    --green-light: #d1fae5;
+    --red: #dc2626;
+    --red-light: #fee2e2;
+    --amber: #d97706;
+    --amber-light: #fef3c7;
+
+    display: flex;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    position: relative;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+    color: var(--ink);
+    background: linear-gradient(145deg, var(--bg-top) 0%, var(--bg-bottom) 100%);
+    user-select: none;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :where(#app, #app *, #app *::before, #app *::after) {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  .slide-body-sandbox #app {
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+  }
+
+  body > #app {
+    height: 100dvh;
+  }
+
+  #app:fullscreen,
+  #app:-webkit-full-screen {
+    width: 100vw !important;
+    height: 100dvh !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+
+  #app .fullscreen-btn {
+    position: absolute;
+    top: 12px;
+    right: 14px;
+    z-index: 32;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    border: 1.5px solid var(--border);
+    background: rgba(248, 250, 252, 0.96);
+    color: var(--ink);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+  }
+
+  #app .fullscreen-btn:hover {
+    background: #e2e8f0;
+    border-color: #94a3b8;
+  }
+
+  #app .fullscreen-btn:active {
+    transform: scale(0.96);
+  }
+
+  #app .fullscreen-btn:focus-visible {
+    outline: 3px solid var(--blue);
+    outline-offset: 2px;
+  }
+
+  #app .fullscreen-btn svg {
+    width: 17px;
+    height: 17px;
+    display: block;
+  }
+
+  /* 左側 2.5D 微縮知識世界主舞台 */
+  #app .stage-wrapper {
+    flex: 1;
+    position: relative;
+    min-width: 0;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  canvas#world-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+  }
+
+  /* 舞台左上角輕量步驟快速膠囊列 */
+  .stage-pills {
+    position: absolute;
+    top: 14px;
+    left: 16px;
+    right: 16px;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    pointer-events: none;
+    z-index: 20;
+  }
+
+  .step-pill {
+    pointer-events: auto;
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(6px);
+    border: 1.5px solid #94a3b8;
+    color: var(--ink);
+    font-size: 15px;
+    font-weight: 700;
+    padding: 5px 11px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.16s ease;
+    white-space: nowrap;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+  }
+
+  .step-pill:hover {
+    border-color: var(--blue);
+    transform: translateY(-1px);
+  }
+
+  .step-pill.active {
+    background: var(--blue);
+    border-color: #1d4ed8;
+    color: #ffffff;
+    box-shadow: 0 3px 10px rgba(37, 99, 235, 0.28);
+  }
+
+  .step-pill.danger.active {
+    background: var(--red);
+    border-color: #b91c1c;
+    box-shadow: 0 3px 10px rgba(220, 38, 38, 0.28);
+  }
+
+  .step-pill.safe.active {
+    background: var(--green);
+    border-color: #047857;
+    box-shadow: 0 3px 10px rgba(5, 150, 105, 0.28);
+  }
+
+  /* 左下角漂浮毛玻璃模式切換膠囊工具列 */
+  .floating-mode-bar {
+    position: absolute;
+    bottom: 16px;
+    left: 16px;
+    z-index: 25;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1.5px solid #cbd5e1;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+  }
+
+  .mode-switch-btn {
+    border: none;
+    background: transparent;
+    color: var(--ink-soft);
+    font-size: 15px;
+    font-weight: 800;
+    padding: 7px 15px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    white-space: nowrap;
+  }
+
+  .mode-switch-btn:hover {
+    color: var(--ink);
+    background: rgba(226, 232, 240, 0.6);
+  }
+
+  .mode-switch-btn.active {
+    background: var(--blue);
+    color: #ffffff;
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.3);
+  }
+
+  /* 右側自適應解說欄（嚴格單屏無外層捲軸） */
+  #app aside.sidebar {
+    width: clamp(305px, 26vw, 376px);
+    min-width: 305px;
+    max-width: 385px;
+    height: 100%;
+    background: rgba(255, 255, 255, 0.96);
+    border-left: 1.5px solid var(--border);
+    padding: 14px 15px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 10px;
+    overflow: hidden;
+    position: relative;
+    z-index: 22;
+  }
+
+  #app .sidebar-top {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 0;
+    flex: 1;
+    overflow-y: auto;
+    padding-right: 2px;
+  }
+
+  .step-header {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-bottom: 10px;
+    border-bottom: 1.5px solid #e2e8f0;
+    flex-shrink: 0;
+  }
+
+  .step-badge {
+    align-self: flex-start;
+    font-size: 15px;
+    font-weight: 800;
+    padding: 3px 12px;
+    border-radius: 999px;
+    background: var(--blue-light);
+    color: #1e40af;
+    border: 1px solid #93c5fd;
+  }
+
+  .step-badge.danger {
+    background: var(--red-light);
+    color: #991b1b;
+    border-color: #fca5a5;
+  }
+
+  .step-badge.safe {
+    background: var(--green-light);
+    color: #065f46;
+    border-color: #6ee7b7;
+  }
+
+  .step-title {
+    font-size: 19px;
+    font-weight: 800;
+    line-height: 1.32;
+    color: var(--ink);
+  }
+
+  /* 雙即時狀態對照卡 */
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: 1fr 1.25fr;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .metric-card {
+    background: #f8fafc;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 12px;
+    padding: 9px 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .metric-card.danger {
+    background: #fef2f2;
+    border-color: #ef4444;
+  }
+
+  .metric-card.safe {
+    background: #ecfdf5;
+    border-color: #10b981;
+  }
+
+  .metric-label {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--ink-muted);
+  }
+
+  .metric-value {
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+
+  .metric-value.danger {
+    color: var(--red);
+  }
+
+  .metric-value.safe {
+    color: var(--green);
+  }
+
+  /* 重點條列解說區 */
+  .explain-box {
+    background: #f8fafc;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 12px 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+
+  .explain-section h3 {
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--ink);
+    margin-bottom: 4px;
+  }
+
+  .explain-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .explain-list li {
+    font-size: 15px;
+    line-height: 1.45;
+    color: var(--ink-soft);
+    padding-left: 15px;
+    position: relative;
+  }
+
+  .explain-list li::before {
+    content: "•";
+    position: absolute;
+    left: 2px;
+    font-weight: 900;
+    color: var(--blue);
+  }
+
+  /* 互動沙盒控制區 */
+  .sandbox-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    flex-shrink: 0;
+  }
+
+  .control-group {
+    background: #f8fafc;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 12px;
+    padding: 9px 11px;
+  }
+
+  .control-label {
+    display: block;
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--ink);
+    margin-bottom: 6px;
+  }
+
+  .toggle-pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+
+  .choice-btn {
+    border: 1.5px solid #cbd5e1;
+    background: #ffffff;
+    color: var(--ink-soft);
+    font-size: 15px;
+    font-weight: 700;
+    padding: 7px 6px;
+    border-radius: 9px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  .choice-btn.active-off {
+    background: var(--amber-light);
+    border-color: var(--amber);
+    color: #92400e;
+  }
+
+  .choice-btn.active-on {
+    background: var(--green-light);
+    border-color: var(--green);
+    color: #065f46;
+  }
+
+  .choice-btn.active-speed {
+    background: var(--blue-light);
+    border-color: var(--blue);
+    color: #1e40af;
+  }
+
+  .sandbox-action-row {
+    display: grid;
+    grid-template-columns: 1.75fr 1fr;
+    gap: 8px;
+  }
+
+  .btn-primary-run {
+    border: none;
+    background: var(--blue);
+    color: #ffffff;
+    font-size: 15px;
+    font-weight: 800;
+    padding: 10px 10px;
+    border-radius: 11px;
+    cursor: pointer;
+    box-shadow: 0 3px 10px rgba(37, 99, 235, 0.25);
+    transition: all 0.15s ease;
+    white-space: nowrap;
+  }
+
+  .btn-primary-run:hover:not(:disabled) {
+    background: #1d4ed8;
+  }
+
+  .btn-primary-run:disabled {
+    background: #94a3b8;
+    box-shadow: none;
+    cursor: not-allowed;
+  }
+
+  .btn-reset {
+    border: 1.5px solid #cbd5e1;
+    background: #ffffff;
+    color: var(--ink);
+    font-size: 15px;
+    font-weight: 800;
+    padding: 10px 8px;
+    border-radius: 11px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+  }
+
+  .btn-reset:hover {
+    background: #f1f5f9;
+  }
+
+  /* 底部固定操作列與向上浮動 SQL Popover */
+  .sidebar-bottom {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-top: 8px;
+    border-top: 1.5px solid #e2e8f0;
+    position: relative;
+    flex-shrink: 0;
+  }
+
+  .sql-toggle-btn {
+    width: 100%;
+    background: #f1f5f9;
+    border: 1.5px solid #94a3b8;
+    color: var(--ink);
+    font-size: 15px;
+    font-weight: 800;
+    padding: 8px 12px;
+    border-radius: 10px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    transition: background 0.15s ease;
+  }
+
+  .sql-toggle-btn:hover {
+    background: #e2e8f0;
+  }
+
+  .sql-popover {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 0;
+    right: 0;
+    background: #0f172a;
+    color: #f8fafc;
+    border: 2px solid #475569;
+    border-radius: 14px;
+    padding: 12px;
+    box-shadow: 0 14px 32px rgba(15, 23, 42, 0.35);
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+    z-index: 35;
+  }
+
+  .sql-popover.open {
+    display: flex;
+  }
+
+  .popover-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 15px;
+    font-weight: 800;
+    color: #7dd3fc;
+  }
+
+  .popover-close {
+    background: #1e293b;
+    border: 1px solid #475569;
+    color: #ffffff;
+    font-size: 15px;
+    font-weight: 700;
+    padding: 2px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+
+  .sql-block-title {
+    font-size: 15px;
+    font-weight: 800;
+    margin-bottom: 3px;
+  }
+
+  .sql-code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 15px;
+    line-height: 1.4;
+    background: #1e293b;
+    padding: 8px 10px;
+    border-radius: 8px;
+    white-space: pre-wrap;
+    overflow-x: auto;
+    color: #e2e8f0;
+  }
+
+  .nav-controls {
+    display: grid;
+    grid-template-columns: 1fr auto 1.35fr;
+    gap: 8px;
+  }
+
+  .nav-btn {
+    border: 1.5px solid #94a3b8;
+    background: #ffffff;
+    color: var(--ink);
+    font-size: 15px;
+    font-weight: 800;
+    padding: 9px 10px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+  }
+
+  .nav-btn:hover:not(:disabled) {
+    background: #f1f5f9;
+    border-color: var(--ink);
+  }
+
+  .nav-btn:disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+  }
+
+  .nav-btn.primary {
+    background: var(--blue);
+    border-color: #1d4ed8;
+    color: #ffffff;
+    box-shadow: 0 3px 10px rgba(37, 99, 235, 0.25);
+  }
+
+  .nav-btn.primary:hover:not(:disabled) {
+    background: #1d4ed8;
+  }
+
+  #app .hidden {
+    display: none !important;
+  }
+
+  /* 鑲嵌於講義頁面或較矮視窗時自動精實間距，確保不截斷且不需往下捲動 */
+  #app.is-compact .stage-pills {
+    top: 10px;
+    left: 12px;
+    right: 12px;
+    gap: 5px;
+  }
+  #app.is-compact .step-pill {
+    font-size: 13.5px;
+    padding: 4px 10px;
+  }
+  #app.is-compact .floating-mode-bar {
+    bottom: 10px;
+    left: 12px;
+    padding: 4px;
+  }
+  #app.is-compact .mode-switch-btn {
+    font-size: 13.5px;
+    padding: 5px 12px;
+  }
+  #app.is-compact aside.sidebar {
+    padding: 10px 12px;
+    gap: 6px;
+  }
+  #app.is-compact .sidebar-top {
+    gap: 6px;
+  }
+  #app.is-compact .step-header {
+    padding-bottom: 6px;
+    gap: 4px;
+    padding-right: 40px;
+  }
+  #app.is-compact .step-badge {
+    font-size: 13px;
+    padding: 2px 10px;
+  }
+  #app.is-compact .step-title {
+    font-size: 16.5px;
+  }
+  #app.is-compact .fullscreen-btn {
+    top: 9px;
+    right: 11px;
+    width: 31px;
+    height: 31px;
+    border-radius: 8px;
+  }
+  #app.is-compact .fullscreen-btn svg {
+    width: 15px;
+    height: 15px;
+  }
+  #app.is-compact .metric-card {
+    padding: 6px 9px;
+  }
+  #app.is-compact .metric-label {
+    font-size: 13px;
+  }
+  #app.is-compact .metric-value {
+    font-size: 16px;
+  }
+  #app.is-compact .sandbox-controls {
+    gap: 6px;
+  }
+  #app.is-compact .control-group {
+    padding: 7px 9px;
+  }
+  #app.is-compact .control-label {
+    font-size: 13.5px;
+    margin-bottom: 4px;
+  }
+  #app.is-compact .choice-btn {
+    font-size: 13.5px;
+    padding: 5px 6px;
+  }
+  #app.is-compact .btn-primary-run,
+  #app.is-compact .btn-reset {
+    font-size: 13.5px;
+    padding: 7px 8px;
+  }
+  #app.is-compact .explain-box {
+    padding: 8px 10px;
+    gap: 6px;
+  }
+  #app.is-compact .explain-section h3 {
+    font-size: 13.5px;
+    margin-bottom: 2px;
+  }
+  #app.is-compact .explain-list {
+    gap: 3px;
+  }
+  #app.is-compact .explain-list li {
+    font-size: 13.5px;
+    line-height: 1.38;
+  }
+  #app.is-compact .sidebar-bottom {
+    padding-top: 6px;
+    gap: 6px;
+  }
+  #app.is-compact .sql-toggle-btn {
+    font-size: 13.5px;
+    padding: 6px 10px;
+  }
+  #app.is-compact .nav-btn {
+    font-size: 13.5px;
+    padding: 7px 8px;
+  }
+
+  /* 窄視窗自動轉為上下堆疊布局 */
+  @media (max-width: 960px) {
+    #app {
+      flex-direction: column;
+      height: auto;
+      min-height: 100dvh;
+      overflow: visible;
+    }
+    #app .stage-wrapper {
+      width: 100%;
+      height: clamp(340px, 56vw, 480px);
+      flex: none;
+    }
+    #app .stage-pills {
+      padding-right: 44px;
+    }
+    #app aside.sidebar {
+      width: 100%;
+      min-width: 0;
+      max-width: none;
+      height: auto;
+      overflow: visible;
+      border-left: none;
+      border-top: 1.5px solid var(--border);
+      padding: 12px 14px 18px;
+    }
+    #app .sidebar-top {
+      overflow-y: visible;
+    }
+    #app .sql-popover {
+      position: static;
+      max-height: 280px;
+      margin-bottom: 4px;
+    }
+    #app .step-title {
+      font-size: 17px;
+    }
+    #app .floating-mode-bar {
+      bottom: 10px;
+      left: 10px;
+      max-width: calc(100% - 20px);
+      overflow-x: auto;
+    }
+  }
+</style>
+<div id="app" data-fit-viewport="true">
+  <button id="btn-fullscreen" class="fullscreen-btn" type="button" aria-label="切換全螢幕" title="全螢幕切換" aria-pressed="false">
+    <svg id="fs-icon-expand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+    </svg>
+    <svg id="fs-icon-compress" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/>
+    </svg>
+  </button>
+  <!-- 左側 2.5D 微縮知識世界主舞台（無 header、滿版顯示） -->
+  <section class="stage-wrapper" id="stage-container">
+    <canvas id="world-canvas" aria-label="資料庫併發搶票與 ACID 交易鎖定 2.5D 互動舞台"></canvas>
+
+    <!-- 舞台左上角輕量步驟快速膠囊列（僅講課模式顯示） -->
+    <div class="stage-pills" id="lesson-pills">
+      <button type="button" class="step-pill active" data-step="1">1.初始</button>
+      <button type="button" class="step-pill" data-step="2">2.雙衝</button>
+      <button type="button" class="step-pill danger" data-step="3">3.超賣</button>
+      <button type="button" class="step-pill" data-step="4">4.裝閘</button>
+      <button type="button" class="step-pill" data-step="5">5.上鎖</button>
+      <button type="button" class="step-pill safe" data-step="6">6.扣減</button>
+      <button type="button" class="step-pill safe" data-step="7">7.售完</button>
+    </div>
+
+    <!-- 左下角漂浮毛玻璃模式切換膠囊工具列 -->
+    <div class="floating-mode-bar" role="tablist" aria-label="學習模式切換">
+      <button type="button" id="tab-lesson" class="mode-switch-btn active" role="tab" aria-selected="true">
+        講課步進（7 步）
+      </button>
+      <button type="button" id="tab-sandbox" class="mode-switch-btn" role="tab" aria-selected="false">
+        搶票壓力測試器
+      </button>
+    </div>
+  </section>
+
+  <!-- 右側固定解說欄（寬 380px，嚴格避免溢出或捲軸） -->
+  <aside class="sidebar">
+    <div class="sidebar-top">
+      <!-- 標題與徽章 -->
+      <div class="step-header">
+        <span id="ui-badge" class="step-badge">步驟 1 / 7</span>
+        <h2 id="ui-title" class="step-title">初始待命（無鎖定）</h2>
+      </div>
+
+      <!-- 兩張即時狀態對照卡 -->
+      <div class="metrics-grid">
+        <div id="card-stock" class="metric-card">
+          <span class="metric-label">資料庫庫存數值</span>
+          <span id="ui-stock" class="metric-value">1</span>
+        </div>
+        <div id="card-ab" class="metric-card">
+          <span class="metric-label">A / B 結果</span>
+          <span id="ui-ab" class="metric-value">準備搶票</span>
+        </div>
+      </div>
+
+      <!-- 沙盒專屬控制區（預設隱藏，切換至壓力測試器時顯示） -->
+      <div id="sandbox-controls" class="sandbox-controls hidden">
+        <div class="control-group">
+          <span class="control-label">交易鎖定策略</span>
+          <div class="toggle-pair">
+            <button type="button" id="sb-lock-off" class="choice-btn active-off">無交易鎖定</button>
+            <button type="button" id="sb-lock-on" class="choice-btn">ACID 交易鎖定</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <span class="control-label">動畫播放速度</span>
+          <div class="toggle-pair">
+            <button type="button" id="sb-speed-1x" class="choice-btn active-speed">1.0x 正常</button>
+            <button type="button" id="sb-speed-05x" class="choice-btn">0.5x 慢動作</button>
+          </div>
+        </div>
+
+        <div class="sandbox-action-row">
+          <button type="button" id="btn-sb-run" class="btn-primary-run">▶ 模擬 2 人搶最後 1 張票</button>
+          <button type="button" id="btn-sb-reset" class="btn-reset">重置庫存 (1)</button>
+        </div>
+      </div>
+
+      <!-- 重點條列解說區（最多各 2 點精短條列） -->
+      <div class="explain-box">
+        <div class="explain-section">
+          <h3>👀 剛剛變了什麼</h3>
+          <ul id="ui-what" class="explain-list">
+            <li>資料庫貨架擺放最後 1 塊「#01 | VIP 門票」，入口無鎖定閘門。</li>
+            <li>使用者 A 與 B 兩座瀏覽器皆顯示待機中，準備同時搶票。</li>
+          </ul>
+        </div>
+        <div class="explain-section">
+          <h3>⚙️ 背後原因</h3>
+          <ul id="ui-why" class="explain-list">
+            <li>一般非原子查詢未加鎖，允許兩筆請求同時讀取同筆庫存。</li>
+            <li>點擊「下一步 ▶」觀察無鎖定併發搶票會發生什麼問題。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- 底部固定操作區 + 向上浮動 SQL Popover -->
+    <div class="sidebar-bottom">
+      <div id="sql-popover" class="sql-popover" role="dialog" aria-label="SQL 交易語法對照">
+        <div class="popover-head">
+          <span id="sql-pop-title">SQL 交易語法對照</span>
+          <button type="button" id="btn-sql-close" class="popover-close">關閉 ✕</button>
+        </div>
+        <div>
+          <div id="sql-pop-label" class="sql-block-title" style="color: #fca5a5;">✕ 一般寫法（無交易鎖定）</div>
+          <pre id="sql-pop-code" class="sql-code">SELECT stock FROM VIP_TICKETS WHERE id = 1;
+-- A 與 B 同時讀到 stock = 1
+UPDATE VIP_TICKETS SET stock = stock - 1
+WHERE id = 1;</pre>
+        </div>
+      </div>
+
+      <button type="button" id="btn-sql-toggle" class="sql-toggle-btn" aria-expanded="false">
+        <span>展開 SQL 交易語法對照</span>
+        <span id="sql-arrow">▲</span>
+      </button>
+
+      <div id="lesson-nav" class="nav-controls">
+        <button type="button" id="btn-prev" class="nav-btn" disabled>◀ 上一步</button>
+        <button type="button" id="btn-replay" class="nav-btn" title="重播本步 (R)">重播 ↻</button>
+        <button type="button" id="btn-next" class="nav-btn primary">下一步 ▶</button>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<script>
+  (() => {
+    // =========================================================================
+    // 1. 基礎設定與 prefers-reduced-motion 支援
+    // =========================================================================
+    const appEl = document.getElementById("app");
+    const btnFullscreen = document.getElementById("btn-fullscreen");
+    const fsIconExpand = document.getElementById("fs-icon-expand");
+    const fsIconCompress = document.getElementById("fs-icon-compress");
+    const canvas = document.getElementById("world-canvas");
+    const ctx = canvas.getContext("2d");
+    const stageContainer = document.getElementById("stage-container");
+    const lessonPillsEl = document.getElementById("lesson-pills");
+    const modeBarEl = document.querySelector(".floating-mode-bar");
+
+    const reduceMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let prefersReducedMotion = reduceMotionQuery.matches;
+    if (reduceMotionQuery.addEventListener) {
+      reduceMotionQuery.addEventListener("change", (e) => { prefersReducedMotion = e.matches; });
+    }
+
+    // 邏輯畫布尺寸（預留底部至少 80px 安全淨空，避免左下角漂浮工具列遮擋）
+    const LOGICAL_W = 1280;
+    const LOGICAL_H = 740;
+    let viewTransform = { dpr: 1, scale: 1, offsetX: 0, offsetY: 0 };
+
+    // =========================================================================
+    // 2. 教學步驟資料（7 步手動講課導覽）
+    // =========================================================================
+    const STEP_DATA = {
+      1: {
+        badge: "步驟 1 / 7",
+        badgeType: "",
+        title: "初始待命（無鎖定）",
+        abText: "準備搶票",
+        abType: "",
+        stockType: "",
+        what: [
+          "資料庫貨架擺放最後 1 塊「#01 | VIP 門票」，入口無鎖定閘門。",
+          "使用者 A 與 B 兩座瀏覽器皆顯示待機中，準備同時搶票。"
+        ],
+        why: [
+          "一般查詢未加鎖定，允許兩筆請求同時讀取同一筆資料列。",
+          "點擊「下一步 ▶」觀察雙人併發搶票會發生什麼問題。"
+        ],
+        sqlTitle: "目前狀態：無鎖定一般寫法",
+        sqlLabel: "✕ 一般 SELECT / UPDATE（非原子操作）",
+        sqlLabelColor: "#fca5a5",
+        sqlCode: "SELECT stock FROM VIP_TICKETS WHERE id = 1;\n-- 尚未加鎖，允許所有人同時讀取"
+      },
+      2: {
+        badge: "步驟 2 / 7",
+        badgeType: "",
+        title: "雙人封包同時衝入",
+        abText: "搶購中...",
+        abType: "",
+        stockType: "",
+        what: [
+          "A 與 B 同時按下搶票，後端同時放行兩顆封包衝入貨架。",
+          "兩顆封包幾乎同時讀取到「庫存 = 1」，各自以為搶到了。"
+        ],
+        why: [
+          "貨架入口缺少單行道排隊鎖，兩條交易動線並排執行。",
+          "在 A 還沒來得及扣減之前，B 已經讀到過期的舊數值。"
+        ],
+        sqlTitle: "競爭條件：同時讀到 stock = 1",
+        sqlLabel: "✕ 兩筆交易交錯讀取（Race Condition）",
+        sqlLabelColor: "#fca5a5",
+        sqlCode: "-- 交易 A 讀取: stock = 1\n-- 交易 B 讀取: stock = 1\nSELECT stock FROM VIP_TICKETS WHERE id = 1;"
+      },
+      3: {
+        badge: "步驟 3 / 7",
+        badgeType: "danger",
+        title: "庫存裂開閃紅燈（-1 超賣）",
+        abText: "雙雙誤成",
+        abType: "danger",
+        stockType: "danger",
+        what: [
+          "兩顆封包同時抓走門票並扣減，計數器裂開閃紅燈顯示 -1，外殼浮現裂痕。",
+          "瀏覽器 A 與 B 皆錯誤顯示「搶票成功」，造成嚴重超賣事故！"
+        ],
+        why: [
+          "兩次扣減基於同一份「庫存 = 1」的舊結果，導致重複扣除。",
+          "必須在資料庫貨架入口裝上 ACID 交易鎖定閘門才能根治。"
+        ],
+        sqlTitle: "超賣結果：連續扣減兩次變成 -1",
+        sqlLabel: "✕ 重複扣減（庫存變為 -1）",
+        sqlLabelColor: "#fca5a5",
+        sqlCode: "-- A 執行: UPDATE VIP_TICKETS SET stock = stock - 1;\n-- B 執行: UPDATE VIP_TICKETS SET stock = stock - 1;\n-- 結果：stock = -1（超賣 1 張！）"
+      },
+      4: {
+        badge: "步驟 4 / 7",
+        badgeType: "",
+        title: "組裝 ACID 交易鎖定閘門",
+        abText: "準備搶票",
+        abType: "",
+        stockType: "",
+        what: [
+          "庫存重置為 1、裂痕復原；三個機械零件依序飛入貨架入口完成組裝。",
+          "單行道底座、電磁鎖舌與紅綠燈號誌柱扣合完成，亮綠燈待機。"
+        ],
+        why: [
+          "這代表啟用 SQL 交易與 FOR UPDATE 列級排他鎖（Pessimistic Lock）。",
+          "同一時間只允許一筆交易進入「VIP_TICKETS」貨架進行讀寫。"
+        ],
+        sqlTitle: "啟用 ACID 悲觀列鎖交易",
+        sqlLabel: "✓ 準備執行 BEGIN + FOR UPDATE",
+        sqlLabelColor: "#6ee7b7",
+        sqlCode: "BEGIN;\nSELECT stock FROM VIP_TICKETS\n  WHERE id = 1 FOR UPDATE;"
+      },
+      5: {
+        badge: "步驟 5 / 7",
+        badgeType: "",
+        title: "A 先進入，閘門瞬間亮紅燈上鎖",
+        abText: "A 進入 / B 等待",
+        abType: "",
+        stockType: "",
+        what: [
+          "A 與 B 同時抵達入口，封包 A 率先進入，鎖舌降下、紅燈亮起並鎖栓咬合。",
+          "封包 B 被穩穩攔截在「門外排隊區」停靠等待，無法偷看庫存。"
+        ],
+        why: [
+          "交易 A 已持有該資料列的鎖定權，資料庫強制交易 B 排隊阻塞。",
+          "直到交易 A 提交完成之前，B 都不會讀到過期的舊數值。"
+        ],
+        sqlTitle: "交易 A 上鎖中，交易 B 阻塞排隊",
+        sqlLabel: "✓ 列級排他鎖生效中",
+        sqlLabelColor: "#6ee7b7",
+        sqlCode: "-- [交易 A] 取得鎖定，門內執行中\nSELECT stock FROM VIP_TICKETS WHERE id = 1 FOR UPDATE;\n-- [交易 B] 門外排隊等待 A 釋放鎖定..."
+      },
+      6: {
+        badge: "步驟 6 / 7",
+        badgeType: "safe",
+        title: "A 扣減離開，閘門解鎖放行",
+        abText: "A 成功 / B 進門",
+        abType: "safe",
+        stockType: "safe",
+        what: [
+          "A 抓走門票磚（1 → 0）並 COMMIT 離開，瀏覽器 A 顯示「搶票成功」。",
+          "鎖舌退回、號誌轉綠燈，正式放行門外等待的封包 B 進入。"
+        ],
+        why: [
+          "COMMIT 寫入完成後才釋放鎖，保證下一個進入者讀到最新庫存 0。",
+          "達成 ACID 的隔離性（Isolation）與一致性（Consistency）。"
+        ],
+        sqlTitle: "交易 A 扣減並提交釋放鎖定",
+        sqlLabel: "✓ A 完成扣減 (1 → 0) 並 COMMIT",
+        sqlLabelColor: "#6ee7b7",
+        sqlCode: "UPDATE VIP_TICKETS SET stock = stock - 1\n  WHERE id = 1 AND stock > 0;\nCOMMIT; -- 釋放鎖定，綠燈放行 B"
+      },
+      7: {
+        badge: "步驟 7 / 7",
+        badgeType: "safe",
+        title: "B 查得庫存為 0，顯示已售完",
+        abText: "A成 / B售完",
+        abType: "safe",
+        stockType: "safe",
+        what: [
+          "B 進入讀取到最新庫存為 0，無法扣減而安全退出，資料庫零裂痕。",
+          "後端蓋出「409 已售完」，瀏覽器 B 顯示已售完，總庫存穩定維持 0。"
+        ],
+        why: [
+          "因排隊讀到真實最新數值 0，條件 stock > 0 不成立而精準攔截。",
+          "可切換左下角「搶票壓力測試器」，親自對照有無鎖定結果！"
+        ],
+        sqlTitle: "交易 B 讀取到 0，安全回傳 409",
+        sqlLabel: "✓ 庫存為 0，成功防止超賣",
+        sqlLabelColor: "#6ee7b7",
+        sqlCode: "-- [交易 B] 取得鎖定並查詢\nSELECT stock FROM VIP_TICKETS WHERE id = 1 FOR UPDATE;\n-- 結果：stock = 0（不扣減，回傳 409 已售完）\nCOMMIT;"
+      }
+    };
+
+    const STEP_DURATIONS = { 1: 0.5, 2: 2.5, 3: 2.8, 4: 3.3, 5: 2.6, 6: 2.9, 7: 2.8 };
+
+    // =========================================================================
+    // 3. 統一狀態機與世界渲染資料
+    // =========================================================================
+    let appMode = "lesson"; // 'lesson' | 'sandbox'
+    let currentStep = 1;
+    let stepElapsed = 0;
+    let stepPlaying = true;
+
+    let sbLockEnabled = false;
+    let sbSpeed = 1.0;
+    let sbState = "idle"; // 'idle' | 'running' | 'done'
+    let sbElapsed = 0;
+    const SB_DURATION = 9.5;
+    let sbGateProgress = 0;
+
+    let f5TimerA = 0;
+    let f5TimerB = 0;
+
+    const world = {
+      stock: 1,
+      ticketVisible: true,
+      ticketInA: false,
+      ticketInB: false,
+      vaultCracked: false,
+      vaultShake: 0,
+      wheelAngle: 0,
+      boltExtend: 0,
+
+      browserA: "ready", // 'ready' | 'sending' | 'success' | 'soldout'
+      browserB: "ready",
+
+      routeGlow: 0,
+      gearAngle: 0,
+      stampText: "",
+      stampType: "ok", // 'ok' | 'err'
+
+      gateVisible: false,
+      gateBlueprint: 0,
+      partBase: 0,
+      partBolt: 0,
+      partLight: 0,
+      gateLocked: false,
+      gateFlash: 0,
+
+      pktA: { visible: false, x: 0, y: 0, label: "", tag: "", color: "#2563EB", border: "#BFDBFE" },
+      pktB: { visible: false, x: 0, y: 0, label: "", tag: "", color: "#6366F1", border: "#C7D2FE" }
+    };
+
+    // =========================================================================
+    // 4. 幾何插值與共同空間路徑
+    // =========================================================================
+    const clamp01 = (v) => Math.max(0, Math.min(1, v));
+    const lerp = (a, b, t) => a + (b - a) * clamp01(t);
+    const easeInOut = (t) => { t = clamp01(t); return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; };
+    const easeOutBack = (t) => {
+      t = clamp01(t);
+      const c1 = 1.70158, c3 = c1 + 1;
+      return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+    };
+
+    function samplePath(pts, t) {
+      t = clamp01(t);
+      if (pts.length === 1) return { x: pts[0].x, y: pts[0].y };
+      let total = 0;
+      const segs = [];
+      for (let i = 0; i < pts.length - 1; i++) {
+        const len = Math.hypot(pts[i + 1].x - pts[i].x, pts[i + 1].y - pts[i].y);
+        segs.push({ a: pts[i], b: pts[i + 1], len });
+        total += len;
+      }
+      let d = t * total;
+      for (let i = 0; i < segs.length; i++) {
+        if (d <= segs[i].len || i === segs.length - 1) {
+          const lt = segs[i].len === 0 ? 0 : d / segs[i].len;
+          return { x: lerp(segs[i].a.x, segs[i].b.x, lt), y: lerp(segs[i].a.y, segs[i].b.y, lt) };
+        }
+        d -= segs[i].len;
+      }
+      return pts[pts.length - 1];
+    }
+
+    // 共同空間動態路徑（預留充足底部安全淨空給左下角漂浮工具列）
+    const PATHS = {
+      aToBe:      [{ x: 298, y: 196 }, { x: 356, y: 196 }, { x: 382, y: 312 }, { x: 432, y: 312 }],
+      bToBe:      [{ x: 298, y: 468 }, { x: 356, y: 468 }, { x: 382, y: 382 }, { x: 432, y: 382 }],
+      beToShelfA: [{ x: 632, y: 332 }, { x: 758, y: 348 }, { x: 966, y: 368 }],
+      beToShelfB: [{ x: 632, y: 366 }, { x: 758, y: 396 }, { x: 966, y: 384 }],
+      beToQueueB: [{ x: 632, y: 366 }, { x: 754, y: 392 }],
+      queueToDbB: [{ x: 754, y: 392 }, { x: 874, y: 376 }, { x: 966, y: 376 }],
+      shelfToBeA: [{ x: 966, y: 368 }, { x: 822, y: 332 }, { x: 632, y: 332 }],
+      shelfToBeB: [{ x: 966, y: 376 }, { x: 822, y: 416 }, { x: 632, y: 366 }],
+      beToA:      [{ x: 432, y: 312 }, { x: 382, y: 312 }, { x: 356, y: 196 }, { x: 298, y: 196 }],
+      beToB:      [{ x: 432, y: 382 }, { x: 382, y: 382 }, { x: 356, y: 468 }, { x: 298, y: 468 }]
+    };
+
+    // =========================================================================
+    // 5. 步驟狀態計算
+    // =========================================================================
+    function evaluateStep(step, p) {
+      p = clamp01(p);
+      const ep = easeInOut(p);
+
+      world.vaultCracked = false;
+      world.vaultShake = 0;
+      world.ticketInA = false;
+      world.ticketInB = false;
+      world.stampText = "";
+      world.routeGlow = 0;
+      world.gateBlueprint = 0;
+      world.gateFlash = 0;
+
+      if (step === 1) {
+        world.stock = 1;
+        world.ticketVisible = true;
+        world.browserA = "ready";
+        world.browserB = "ready";
+        world.gateVisible = false;
+        world.partBase = world.partBolt = world.partLight = 0;
+        world.gateLocked = false;
+        world.pktA.visible = world.pktB.visible = false;
+      } else if (step === 2) {
+        world.stock = 1;
+        world.ticketVisible = true;
+        world.browserA = world.browserB = "sending";
+        world.gateVisible = false;
+        world.partBase = world.partBolt = world.partLight = 0;
+        world.gateLocked = false;
+        world.routeGlow = ep > 0.25 ? 1 : ep * 4;
+
+        const pA = ep < 0.45 ? samplePath(PATHS.aToBe, ep / 0.45) : samplePath(PATHS.beToShelfA, (ep - 0.45) / 0.55);
+        const pB = ep < 0.45 ? samplePath(PATHS.bToBe, ep / 0.45) : samplePath(PATHS.beToShelfB, (ep - 0.45) / 0.55);
+        const arr = ep > 0.86;
+
+        world.pktA = { visible: true, x: pA.x, y: pA.y, label: arr ? "讀取=1" : "POST 搶票", tag: arr ? "有票！" : "", color: "#2563EB", border: "#BFDBFE" };
+        world.pktB = { visible: true, x: pB.x, y: pB.y, label: arr ? "讀取=1" : "POST 搶票", tag: arr ? "有票！" : "", color: "#6366F1", border: "#C7D2FE" };
+      } else if (step === 3) {
+        world.gateVisible = false;
+        world.partBase = world.partBolt = world.partLight = 0;
+        world.gateLocked = false;
+        world.stock = -1;
+        world.ticketVisible = false;
+        world.vaultCracked = true;
+        world.vaultShake = (!prefersReducedMotion && p < 0.28) ? Math.sin(p * 70) * (1 - p / 0.28) * 6 : 0;
+        world.routeGlow = 0.6;
+
+        if (ep < 0.48) {
+          const t = ep / 0.48;
+          const pA = samplePath(PATHS.shelfToBeA, t);
+          const pB = samplePath(PATHS.shelfToBeB, t);
+          world.pktA = { visible: true, x: pA.x, y: pA.y, label: "扣減 -1", tag: "200 OK", color: "#059669", border: "#A7F3D0" };
+          world.pktB = { visible: true, x: pB.x, y: pB.y, label: "扣減 -1", tag: "200 OK", color: "#059669", border: "#A7F3D0" };
+          world.ticketInA = world.ticketInB = true;
+          world.browserA = world.browserB = "sending";
+          if (t > 0.7) { world.stampText = "200 OK"; world.stampType = "ok"; }
+        } else if (ep < 0.92) {
+          const t = (ep - 0.48) / 0.44;
+          const pA = samplePath(PATHS.beToA, t);
+          const pB = samplePath(PATHS.beToB, t);
+          world.pktA = { visible: true, x: pA.x, y: pA.y, label: "200 OK", tag: "搶票成功", color: "#059669", border: "#A7F3D0" };
+          world.pktB = { visible: true, x: pB.x, y: pB.y, label: "200 OK", tag: "搶票成功", color: "#059669", border: "#A7F3D0" };
+          world.ticketInA = world.ticketInB = true;
+          world.stampText = "200 OK";
+          world.stampType = "ok";
+        } else {
+          world.pktA.visible = world.pktB.visible = false;
+          world.browserA = world.browserB = "success";
+          world.stampText = "200 OK";
+          world.stampType = "ok";
+        }
+      } else if (step === 4) {
+        world.stock = 1;
+        world.ticketVisible = true;
+        world.browserA = world.browserB = "ready";
+        world.pktA.visible = world.pktB.visible = false;
+        world.gateVisible = true;
+        world.gateLocked = false;
+        world.gateBlueprint = p < 0.86 ? clamp01(p * 5) : (1 - (p - 0.86) / 0.14);
+        world.partBase = p < 0.08 ? 0 : easeOutBack((p - 0.08) / 0.28);
+        world.partBolt = p < 0.34 ? 0 : easeOutBack((p - 0.34) / 0.28);
+        world.partLight = p < 0.60 ? 0 : easeOutBack((p - 0.60) / 0.28);
+        world.gateFlash = p > 0.88 ? Math.sin(((p - 0.88) / 0.12) * Math.PI) : 0;
+      } else if (step === 5) {
+        world.stock = 1;
+        world.ticketVisible = true;
+        world.browserA = world.browserB = "sending";
+        world.gateVisible = true;
+        world.partBase = world.partBolt = world.partLight = 1;
+        world.routeGlow = 0.8;
+
+        const pA = ep < 0.42 ? samplePath(PATHS.aToBe, ep / 0.42) : samplePath(PATHS.beToShelfA, (ep - 0.42) / 0.58);
+        const pB = ep < 0.44 ? samplePath(PATHS.bToBe, ep / 0.44) : samplePath(PATHS.beToQueueB, (ep - 0.44) / 0.56);
+        world.gateLocked = ep > 0.64;
+
+        world.pktA = { visible: true, x: pA.x, y: pA.y, label: ep > 0.64 ? "持有鎖定" : "BEGIN 搶票", tag: ep > 0.85 ? "讀取=1" : "", color: "#2563EB", border: "#BFDBFE" };
+        world.pktB = { visible: true, x: pB.x, y: pB.y, label: ep > 0.84 ? "排隊等待" : "BEGIN 搶票", tag: ep > 0.84 ? "紅燈阻擋" : "", color: "#6366F1", border: "#C7D2FE" };
+      } else if (step === 6) {
+        world.stock = 0;
+        world.ticketVisible = false;
+        world.gateVisible = true;
+        world.partBase = world.partBolt = world.partLight = 1;
+        world.browserB = "sending";
+        world.routeGlow = 0.5;
+        world.gateLocked = ep < 0.36;
+
+        if (ep < 0.48) {
+          const t = ep / 0.48;
+          const pA = samplePath(PATHS.shelfToBeA, t);
+          world.pktA = { visible: true, x: pA.x, y: pA.y, label: "COMMIT 提交", tag: "200 OK", color: "#059669", border: "#A7F3D0" };
+          world.ticketInA = true;
+          world.browserA = "sending";
+          if (t > 0.7) { world.stampText = "200 OK"; world.stampType = "ok"; }
+        } else if (ep < 0.90) {
+          const t = (ep - 0.48) / 0.42;
+          const pA = samplePath(PATHS.beToA, t);
+          world.pktA = { visible: true, x: pA.x, y: pA.y, label: "200 OK", tag: "搶票成功", color: "#059669", border: "#A7F3D0" };
+          world.ticketInA = true;
+          world.stampText = "200 OK";
+          world.stampType = "ok";
+        } else {
+          world.pktA.visible = false;
+          world.browserA = "success";
+          world.stampText = "200 OK";
+          world.stampType = "ok";
+        }
+
+        world.pktB = { visible: true, x: 754, y: 392, label: ep >= 0.36 ? "綠燈放行" : "排隊等待", tag: ep >= 0.36 ? "準備進入" : "紅燈阻擋", color: "#6366F1", border: "#C7D2FE" };
+      } else if (step === 7) {
+        world.stock = 0;
+        world.ticketVisible = false;
+        world.gateVisible = true;
+        world.partBase = world.partBolt = world.partLight = 1;
+        world.browserA = "success";
+        world.pktA.visible = false;
+
+        if (ep < 0.38) {
+          const t = ep / 0.38;
+          const pB = samplePath(PATHS.queueToDbB, t);
+          world.gateLocked = true;
+          world.browserB = "sending";
+          world.pktB = { visible: true, x: pB.x, y: pB.y, label: t > 0.65 ? "讀取=0" : "進入驗證", tag: t > 0.65 ? "無票可扣" : "", color: t > 0.65 ? "#DC2626" : "#6366F1", border: t > 0.65 ? "#FECACA" : "#C7D2FE" };
+        } else if (ep < 0.68) {
+          const t = (ep - 0.38) / 0.30;
+          const pB = samplePath(PATHS.shelfToBeB, t);
+          world.gateLocked = t < 0.32;
+          world.browserB = "sending";
+          world.pktB = { visible: true, x: pB.x, y: pB.y, label: "安全退出", tag: "409 已售完", color: "#DC2626", border: "#FECACA" };
+          if (t > 0.6) { world.stampText = "409 已售完"; world.stampType = "err"; }
+        } else if (ep < 0.92) {
+          const t = (ep - 0.68) / 0.24;
+          const pB = samplePath(PATHS.beToB, t);
+          world.gateLocked = false;
+          world.browserB = "sending";
+          world.pktB = { visible: true, x: pB.x, y: pB.y, label: "409 已售完", tag: "已售完", color: "#DC2626", border: "#FECACA" };
+          world.stampText = "409 已售完";
+          world.stampType = "err";
+        } else {
+          world.gateLocked = false;
+          world.pktB.visible = false;
+          world.browserB = "soldout";
+          world.stampText = "409 已售完";
+          world.stampType = "err";
+        }
+      }
+    }
+
+    // =========================================================================
+    // 6. UI 同步
+    // =========================================================================
+    let lastSig = "";
+    function syncUI() {
+      const sig = `${appMode}|${currentStep}|${world.stock}|${sbState}|${sbLockEnabled}`;
+      if (sig === lastSig) return;
+      lastSig = sig;
+
+      const elBadge = document.getElementById("ui-badge");
+      const elTitle = document.getElementById("ui-title");
+      const elStock = document.getElementById("ui-stock");
+      const elAb = document.getElementById("ui-ab");
+      const cardStock = document.getElementById("card-stock");
+      const cardAb = document.getElementById("card-ab");
+      const elWhat = document.getElementById("ui-what");
+      const elWhy = document.getElementById("ui-why");
+
+      elStock.textContent = `${world.stock}`;
+
+      if (appMode === "lesson") {
+        const d = STEP_DATA[currentStep];
+        elBadge.textContent = d.badge;
+        elBadge.className = "step-badge" + (d.badgeType ? ` ${d.badgeType}` : "");
+        elTitle.textContent = d.title;
+
+        cardStock.className = "metric-card" + (d.stockType ? ` ${d.stockType}` : "");
+        elStock.className = "metric-value" + (d.stockType ? ` ${d.stockType}` : "");
+
+        cardAb.className = "metric-card" + (d.abType ? ` ${d.abType}` : "");
+        elAb.textContent = d.abText;
+        elAb.className = "metric-value" + (d.abType ? ` ${d.abType}` : "");
+
+        elWhat.innerHTML = d.what.map((s) => `<li>${s}</li>`).join("");
+        elWhy.innerHTML = d.why.map((s) => `<li>${s}</li>`).join("");
+
+        document.getElementById("sql-pop-title").textContent = d.sqlTitle;
+        const lbl = document.getElementById("sql-pop-label");
+        lbl.textContent = d.sqlLabel;
+        lbl.style.color = d.sqlLabelColor;
+        document.getElementById("sql-pop-code").textContent = d.sqlCode;
+
+        document.querySelectorAll(".step-pill").forEach((btn) => {
+          btn.classList.toggle("active", Number(btn.dataset.step) === currentStep);
+        });
+
+        document.getElementById("btn-prev").disabled = currentStep === 1;
+        const btnNext = document.getElementById("btn-next");
+        btnNext.textContent = currentStep === 7 ? "進入壓力測試器 ▶" : "下一步 ▶";
+      } else {
+        // 壓力測試器 UI
+        const isLocked = sbLockEnabled;
+        elBadge.textContent = isLocked ? "壓力測試：ACID 鎖定" : "壓力測試：無交易鎖定";
+        elBadge.className = "step-badge " + (isLocked ? "safe" : "danger");
+
+        if (sbState === "idle") {
+          elTitle.textContent = "等待發起雙人搶票模擬";
+          cardStock.className = "metric-card";
+          elStock.className = "metric-value";
+          cardAb.className = "metric-card";
+          elAb.textContent = "待命中";
+          elAb.className = "metric-value";
+          elWhat.innerHTML = isLocked
+            ? ["<li>已於貨架入口組裝「ACID 交易鎖定閘門」。</li>", "<li>資料庫剩餘 1 張 VIP 門票，雙端待命中。</li>"].join("")
+            : ["<li>目前為「無交易鎖定」，貨架入口無閘門阻擋。</li>", "<li>資料庫剩餘 1 張 VIP 門票，雙端待命中。</li>"].join("");
+          elWhy.innerHTML = [
+            "<li>點擊「模擬 2 人搶最後 1 張票」觀察併發時序。</li>",
+            "<li>切換策略開關，立即對照有無鎖定的差異。</li>"
+          ].join("");
+        } else if (sbState === "running") {
+          elTitle.textContent = isLocked ? "ACID 單行道排隊處理中..." : "無鎖定併發競速中...";
+          elAb.textContent = "處理中...";
+        } else {
+          elTitle.textContent = isLocked ? "零超賣：排隊攔截成功" : "嚴重超賣：庫存跌破 0（-1）";
+          if (isLocked) {
+            cardStock.className = "metric-card safe";
+            elStock.className = "metric-value safe";
+            cardAb.className = "metric-card safe";
+            elAb.textContent = "A成 / B售完";
+            elAb.className = "metric-value safe";
+            elWhat.innerHTML = [
+              "<li>封包 A 先進入扣減（1 → 0），封包 B 於門外排隊等待。</li>",
+              "<li>B 進入讀取為 0 後安全退出，回傳 409 已售完。</li>"
+            ].join("");
+            elWhy.innerHTML = [
+              "<li>FOR UPDATE 鎖定確保每次僅一筆交易能修改庫存。</li>",
+              "<li>資料庫維持 0，徹底杜絕併發超賣事故。</li>"
+            ].join("");
+          } else {
+            cardStock.className = "metric-card danger";
+            elStock.className = "metric-value danger";
+            cardAb.className = "metric-card danger";
+            elAb.textContent = "雙雙誤成";
+            elAb.className = "metric-value danger";
+            elWhat.innerHTML = [
+              "<li>兩顆封包同時讀取到庫存 = 1 並重複執行扣減。</li>",
+              "<li>庫存計數器裂開閃紅燈顯示 -1，兩端皆誤顯示搶票成功。</li>"
+            ].join("");
+            elWhy.innerHTML = [
+              "<li>缺少交易鎖定隔離，引發典型 Race Condition。</li>",
+              "<li>建議切換至「ACID 交易鎖定」再測一次進行對照。</li>"
+            ].join("");
+          }
+        }
+
+        document.getElementById("btn-sb-run").disabled = sbState === "running";
+        document.getElementById("sql-pop-title").textContent = isLocked ? "ACID 悲觀列鎖交易語法" : "一般非原子寫法（無鎖定）";
+        const lbl = document.getElementById("sql-pop-label");
+        lbl.textContent = isLocked ? "✓ BEGIN + SELECT ... FOR UPDATE + COMMIT" : "✕ 一般 SELECT / UPDATE（有超賣風險）";
+        lbl.style.color = isLocked ? "#6ee7b7" : "#fca5a5";
+        document.getElementById("sql-pop-code").textContent = isLocked
+          ? "BEGIN;\nSELECT stock FROM VIP_TICKETS\n  WHERE id = 1 FOR UPDATE;\nUPDATE VIP_TICKETS SET stock = stock - 1\n  WHERE id = 1 AND stock > 0;\nCOMMIT;"
+          : "SELECT stock FROM VIP_TICKETS WHERE id = 1;\n-- A、B 同時讀到 1\nUPDATE VIP_TICKETS SET stock = stock - 1\n  WHERE id = 1;";
+      }
+    }
+
+    // =========================================================================
+    // 7. 《科技講透透》2.5D 輕量立體明亮繪圖引擎
+    // =========================================================================
+    function getFullscreenElement() {
+      return document.fullscreenElement || document.webkitFullscreenElement || null;
+    }
+
+    function syncFullscreenUI() {
+      const isFs = getFullscreenElement() === appEl;
+      fsIconExpand.classList.toggle("hidden", isFs);
+      fsIconCompress.classList.toggle("hidden", !isFs);
+      btnFullscreen.setAttribute("aria-pressed", String(isFs));
+      btnFullscreen.setAttribute("title", isFs ? "退出全螢幕" : "全螢幕切換");
+      btnFullscreen.setAttribute("aria-label", isFs ? "退出全螢幕" : "切換全螢幕");
+      requestAnimationFrame(resizeCanvas);
+    }
+
+    btnFullscreen.addEventListener("click", () => {
+      if (!getFullscreenElement()) {
+        if (appEl.requestFullscreen) appEl.requestFullscreen();
+        else if (appEl.webkitRequestFullscreen) appEl.webkitRequestFullscreen();
+      } else {
+        if (document.exitFullscreen) document.exitFullscreen();
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+      }
+    });
+
+    document.addEventListener("fullscreenchange", syncFullscreenUI);
+    document.addEventListener("webkitfullscreenchange", syncFullscreenUI);
+
+    function resizeCanvas() {
+      const isEmbedded = Boolean(appEl.closest(".slide-body-sandbox"));
+      const isFs = getFullscreenElement() === appEl;
+      if (!isEmbedded && !isFs) {
+        if (window.innerWidth > 960) {
+          document.documentElement.style.overflow = "hidden";
+          document.body.style.overflow = "hidden";
+          document.body.style.height = "100dvh";
+        } else {
+          document.documentElement.style.overflow = "";
+          document.body.style.overflow = "";
+          document.body.style.height = "";
+        }
+      }
+      appEl.classList.toggle("is-compact", !isFs && window.innerWidth > 960 && appEl.clientHeight > 0 && appEl.clientHeight < 710);
+
+      const rect = stageContainer.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+
+      // 量測上下浮動膠囊列實際高度，確保 2.5D 場景永不被上方步驟膠囊或左下角模式列遮擋
+      let topSafe = 14;
+      if (lessonPillsEl && !lessonPillsEl.classList.contains("hidden")) {
+        const pr = lessonPillsEl.getBoundingClientRect();
+        if (pr.height > 0) topSafe = Math.max(14, Math.ceil(pr.bottom - rect.top) + 12);
+      }
+      let bottomSafe = 14;
+      if (modeBarEl) {
+        const mr = modeBarEl.getBoundingClientRect();
+        if (mr.height > 0) bottomSafe = Math.max(14, Math.ceil(rect.bottom - mr.top) + 10);
+      }
+
+      const CONTENT_TOP = 72;
+      const CONTENT_BOTTOM = 614;
+      const CONTENT_H = CONTENT_BOTTOM - CONTENT_TOP;
+      const availH = Math.max(180, rect.height - topSafe - bottomSafe);
+
+      const scale = Math.min(rect.width / LOGICAL_W, availH / CONTENT_H);
+      const offsetX = (rect.width - LOGICAL_W * scale) / 2;
+      const offsetY = topSafe + (availH - CONTENT_H * scale) / 2 - CONTENT_TOP * scale;
+      viewTransform = { dpr, scale, offsetX, offsetY };
+    }
+
+    if (typeof ResizeObserver !== "undefined") {
+      new ResizeObserver(resizeCanvas).observe(stageContainer);
+      if (lessonPillsEl) new ResizeObserver(resizeCanvas).observe(lessonPillsEl);
+      if (modeBarEl) new ResizeObserver(resizeCanvas).observe(modeBarEl);
+    }
+    window.addEventListener("resize", resizeCanvas);
+
+    function rrect(x, y, w, h, r) {
+      const rad = Math.max(0, Math.min(r, w / 2, h / 2));
+      ctx.beginPath();
+      ctx.moveTo(x + rad, y);
+      ctx.arcTo(x + w, y, x + w, y + h, rad);
+      ctx.arcTo(x + w, y + h, x, y + h, rad);
+      ctx.arcTo(x, y + h, x, y, rad);
+      ctx.arcTo(x, y, x + w, y, rad);
+      ctx.closePath();
+    }
+
+    function drawStudioBackground(viewW, viewH) {
+      const grad = ctx.createLinearGradient(0, 0, viewW, viewH);
+      grad.addColorStop(0, "#F0F7FF");
+      grad.addColorStop(1, "#DFEEFF");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, viewW, viewH);
+
+      // 極淡建築製圖網格（鋪滿整個舞台）
+      ctx.strokeStyle = "rgba(37, 99, 235, 0.06)";
+      ctx.lineWidth = 1;
+      for (let x = 24; x < viewW; x += 48) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, viewH);
+        ctx.stroke();
+      }
+      for (let y = 24; y < viewH; y += 48) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(viewW, y);
+        ctx.stroke();
+      }
+
+      // 角落技術角標（低干擾）
+      ctx.strokeStyle = "rgba(59, 130, 246, 0.18)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(viewW - 64, 18);
+      ctx.lineTo(viewW - 18, 18);
+      ctx.lineTo(viewW - 18, 64);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(viewW - 64, viewH - 18);
+      ctx.lineTo(viewW - 18, viewH - 18);
+      ctx.lineTo(viewW - 18, viewH - 64);
+      ctx.stroke();
+    }
+
+    function drawRoutesAndQueueCorridor() {
+      const drawLine = (pts, color, active) => {
+        ctx.save();
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.25)";
+        ctx.lineWidth = 5;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x, pts[0].y);
+        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+        ctx.stroke();
+
+        ctx.strokeStyle = color;
+        ctx.lineWidth = active ? 3.5 : 2.5;
+        ctx.setLineDash([8, 6]);
+        ctx.lineDashOffset = prefersReducedMotion ? 0 : -performance.now() * 0.025;
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x, pts[0].y);
+        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+        ctx.stroke();
+        ctx.restore();
+      };
+
+      drawLine(PATHS.aToBe, "#3B82F6", world.pktA.visible);
+      drawLine(PATHS.bToBe, "#6366F1", world.pktB.visible);
+      drawLine(PATHS.beToShelfA, "#3B82F6", world.pktA.visible);
+      drawLine(PATHS.beToShelfB, "#6366F1", world.pktB.visible);
+
+      // 柔和門外排隊等待區底框（不加底部總標籤）
+      ctx.save();
+      rrect(672, 294, 166, 152, 14);
+      ctx.fillStyle = "rgba(255, 255, 255, 0.55)";
+      ctx.fill();
+      ctx.strokeStyle = "#94A3B8";
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([6, 5]);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.font = '700 15px "Noto Sans TC", "PingFang TC", sans-serif';
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#475569";
+      ctx.fillText("門外排隊等待區", 755, 282);
+    }
+
+    // 實體 1：暖白色前端瀏覽器視窗 × 2（含實體可按壓 F5 小按鍵）
+    function drawBrowser(x, y, title, accent, state, f5Timer) {
+      const w = 250, h = 216, dx = 12, dy = -10;
+      ctx.save();
+
+      // 柔和地面投影
+      ctx.fillStyle = "rgba(30, 41, 59, 0.10)";
+      ctx.beginPath();
+      ctx.ellipse(x + w / 2 + 8, y + h + 14, 126, 12, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 頂部斜切面 #F8F5EE
+      ctx.fillStyle = "#F8F5EE";
+      ctx.strokeStyle = "#64748B";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + dx, y + dy);
+      ctx.lineTo(x + w + dx, y + dy);
+      ctx.lineTo(x + w, y);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // 右側立體厚度 #DDD6C8
+      ctx.fillStyle = "#DDD6C8";
+      ctx.beginPath();
+      ctx.moveTo(x + w, y);
+      ctx.lineTo(x + w + dx, y + dy);
+      ctx.lineTo(x + w + dx, y + h + dy);
+      ctx.lineTo(x + w, y + h);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // 正面暖白 #FFFDF9
+      rrect(x, y, w, h, 10);
+      ctx.fillStyle = "#FFFDF9";
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = "#64748B";
+      ctx.stroke();
+
+      // 標題列 #F1ECE1
+      ctx.fillStyle = "#F1ECE1";
+      ctx.beginPath();
+      ctx.moveTo(x + 1, y + 10);
+      ctx.quadraticCurveTo(x + 1, y + 1, x + 10, y + 1);
+      ctx.lineTo(x + w - 10, y + 1);
+      ctx.quadraticCurveTo(x + w - 1, y + 1, x + w - 1, y + 10);
+      ctx.lineTo(x + w - 1, y + 34);
+      ctx.lineTo(x + 1, y + 34);
+      ctx.closePath();
+      ctx.fill();
+
+      // 視窗三圓點
+      ["#F87171", "#FBBF24", "#34D399"].forEach((c, i) => {
+        ctx.fillStyle = c;
+        ctx.beginPath();
+        ctx.arc(x + 16 + i * 13, y + 18, 4.2, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      ctx.font = '700 15px "Noto Sans TC", "PingFang TC", sans-serif';
+      ctx.textAlign = "left";
+      ctx.fillStyle = accent;
+      ctx.fillText(title, x + 56, y + 23);
+
+      // 可點擊按壓的實體 F5 小按鍵
+      const press = f5Timer > 0 ? 2 : 0;
+      rrect(x + w - 45, y + 8, 34, 20, 5);
+      ctx.fillStyle = "#94A3B8";
+      ctx.fill();
+      rrect(x + w - 47 + press, y + 6 + press, 34, 19, 5);
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fill();
+      ctx.strokeStyle = "#64748B";
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+
+      ctx.font = '700 15px ui-monospace, monospace';
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#334155";
+      ctx.fillText("F5", x + w - 30 + press, y + 20 + press);
+
+      // 網址列 /tickets/vip
+      rrect(x + 12, y + 42, w - 24, 26, 6);
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fill();
+      ctx.strokeStyle = "#CBD5E1";
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.font = '600 15px ui-monospace, monospace';
+      ctx.fillStyle = "#475569";
+      ctx.fillText("/tickets/vip", x + w / 2, y + 60);
+
+      // 視窗內容區
+      rrect(x + 12, y + 76, w - 24, 126, 8);
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fill();
+      ctx.strokeStyle = "#CBD5E1";
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+
+      ctx.fillStyle = "#F59E0B";
+      ctx.fillRect(x + 13, y + 77, w - 26, 6);
+
+      ctx.font = '700 16px "Noto Sans TC", "PingFang TC", sans-serif';
+      ctx.fillStyle = "#1E293B";
+      ctx.fillText("VIP 演唱會最後 1 張", x + w / 2, y + 114);
+
+      // 狀態膠囊
+      const bx = x + 24, by = y + 134, bw = w - 48, bh = 44;
+      if (state === "ready") {
+        rrect(bx, by, bw, bh, 9);
+        ctx.fillStyle = "#FEF3C7";
+        ctx.fill();
+        ctx.strokeStyle = "#F59E0B";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.font = '700 15px "Noto Sans TC", sans-serif';
+        ctx.fillStyle = "#92400E";
+        ctx.fillText("待機（可搶購）", x + w / 2, by + 27);
+      } else if (state === "sending") {
+        rrect(bx, by, bw, bh, 9);
+        ctx.fillStyle = "#DBEAFE";
+        ctx.fill();
+        ctx.strokeStyle = "#3B82F6";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.font = '700 16px "Noto Sans TC", sans-serif';
+        ctx.fillStyle = "#1E40AF";
+        ctx.fillText("搶購中...", x + w / 2, by + 28);
+      } else if (state === "success") {
+        rrect(bx, by, bw, bh, 9);
+        ctx.fillStyle = "#059669";
+        ctx.fill();
+        ctx.font = '700 17px "Noto Sans TC", sans-serif';
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fillText("✅ 搶票成功", x + w / 2, by + 28);
+      } else if (state === "soldout") {
+        rrect(bx, by, bw, bh, 9);
+        ctx.fillStyle = "#DC2626";
+        ctx.fill();
+        ctx.font = '700 17px "Noto Sans TC", sans-serif';
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fillText("⛔ 已售完", x + w / 2, by + 28);
+      }
+
+      // 右側連接點
+      ctx.fillStyle = accent;
+      ctx.beginPath();
+      ctx.arc(x + w + dx, y + h / 2, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#FFFFFF";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    // 實體 2：柔和灰藍金屬機櫃 — 後端應用伺服器
+    function drawBackendServer() {
+      const x = 432, y = 164, w = 200, h = 368, dx = 22, dy = -18;
+      ctx.save();
+
+      // 柔和地面投影
+      ctx.fillStyle = "rgba(78, 106, 138, 0.16)";
+      ctx.beginPath();
+      ctx.ellipse(x + w / 2 + 12, y + h + 16, 118, 14, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 頂部斜切面 #F2F7FC
+      ctx.fillStyle = "#F2F7FC";
+      ctx.strokeStyle = "#4E6A8A";
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + dx, y + dy);
+      ctx.lineTo(x + w + dx, y + dy);
+      ctx.lineTo(x + w, y);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // 右側立體厚度面 #9BB4D0
+      ctx.fillStyle = "#9BB4D0";
+      ctx.beginPath();
+      ctx.moveTo(x + w, y);
+      ctx.lineTo(x + w + dx, y + dy);
+      ctx.lineTo(x + w + dx, y + h + dy);
+      ctx.lineTo(x + w, y + h);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // 正面柔和灰藍微漸層 #E3ECF6 → #C6D8EC
+      const frontGrad = ctx.createLinearGradient(x, y, x, y + h);
+      frontGrad.addColorStop(0, "#E3ECF6");
+      frontGrad.addColorStop(1, "#C6D8EC");
+      rrect(x, y, w, h, 12);
+      ctx.fillStyle = frontGrad;
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = "#4E6A8A";
+      ctx.stroke();
+
+      // 四角六角螺釘 #4E6A8A
+      ctx.fillStyle = "#4E6A8A";
+      [[x + 13, y + 13], [x + w - 13, y + 13], [x + 13, y + h - 13], [x + w - 13, y + h - 13]].forEach(([rx, ry]) => {
+        ctx.beginPath();
+        ctx.arc(rx, ry, 4.2, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // API 路由白色插槽
+      const routeActive = world.routeGlow > 0.2;
+      rrect(x + 14, y + 36, w - 28, 72, 10);
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fill();
+      ctx.lineWidth = routeActive ? 2.5 : 1.6;
+      ctx.strokeStyle = routeActive ? "#2563EB" : "#89ACD3";
+      ctx.stroke();
+
+      ctx.font = '700 15px "Noto Sans TC", sans-serif';
+      ctx.textAlign = "center";
+      ctx.fillStyle = routeActive ? "#2563EB" : "#4E6A8A";
+      ctx.fillText("API 路由插槽", x + w / 2, y + 60);
+
+      ctx.font = '700 15px ui-monospace, monospace';
+      ctx.fillStyle = "#1E293B";
+      ctx.fillText("POST /tickets/buy", x + w / 2, y + 88);
+
+      // 內部淺色微光凹槽 #ECF3FA
+      rrect(x + 14, y + 126, w - 28, 214, 10);
+      ctx.fillStyle = "#ECF3FA";
+      ctx.fill();
+      ctx.strokeStyle = "#89ACD3";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // 柔和天藍色邏輯電路紋理 #89ACD3
+      ctx.strokeStyle = "rgba(137, 172, 211, 0.55)";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(x + 28, y + 148); ctx.lineTo(x + 68, y + 148); ctx.lineTo(x + 84, y + 164);
+      ctx.moveTo(x + 172, y + 158); ctx.lineTo(x + 132, y + 158); ctx.lineTo(x + 118, y + 174);
+      ctx.moveTo(x + 28, y + 256); ctx.lineTo(x + 172, y + 256);
+      ctx.stroke();
+
+      // 兩顆柔和藍灰連動咬合齒輪
+      const drawGear = (gx, gy, r, teeth, ang, color) => {
+        ctx.save();
+        ctx.translate(gx, gy);
+        ctx.rotate(ang);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 4.5;
+        for (let i = 0; i < teeth; i++) {
+          const a = (i / teeth) * Math.PI * 2;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(a) * (r - 2), Math.sin(a) * (r - 2));
+          ctx.lineTo(Math.cos(a) * (r + 5), Math.sin(a) * (r + 5));
+          ctx.stroke();
+        }
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#F8FBFF";
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.42, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      };
+
+      drawGear(x + 62, y + 194, 22, 8, world.gearAngle, "#8AA8CA");
+      drawGear(x + 102, y + 224, 17, 7, -world.gearAngle * 1.15, "#A8C1DD");
+
+      // 右側狀態印章槽
+      rrect(x + 132, y + 162, 42, 68, 7);
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fill();
+      ctx.strokeStyle = "#89ACD3";
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+      ctx.fillStyle = "#8AA8CA";
+      ctx.fillRect(x + 149, y + 174, 8, 28);
+      ctx.fillStyle = "#4E6A8A";
+      ctx.fillRect(x + 138, y + 202, 30, 10);
+
+      if (world.stampText) {
+        rrect(x + 26, y + 278, w - 52, 40, 8);
+        ctx.fillStyle = world.stampType === "ok" ? "#059669" : "#EA580C";
+        ctx.fill();
+        ctx.font = '700 16px "Noto Sans TC", ui-monospace, sans-serif';
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fillText(world.stampText, x + w / 2, y + 304);
+      } else {
+        rrect(x + 26, y + 278, w - 52, 40, 8);
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fill();
+        ctx.strokeStyle = "#CBD5E1";
+        ctx.stroke();
+        ctx.font = '600 15px "Noto Sans TC", sans-serif';
+        ctx.fillStyle = "#64748B";
+        ctx.fillText("狀態印章待命", x + w / 2, y + 303);
+      }
+
+      ctx.restore();
+    }
+
+    // 實體 3：柔和淡紫霧面金屬 — 關聯式資料庫保險庫
+    function drawDatabaseVault() {
+      const x = 918 + world.vaultShake, y = 122, w = 326, h = 468, dx = 24, dy = -20;
+      ctx.save();
+
+      // 柔和地面投影
+      ctx.fillStyle = "rgba(92, 83, 136, 0.16)";
+      ctx.beginPath();
+      ctx.ellipse(x + w / 2 + 12, y + h + 22, 180, 15, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 極淺岩層基座 #DDD8EF
+      rrect(x - 10, y + h - 4, w + 20, 18, 6);
+      ctx.fillStyle = "#DDD8EF";
+      ctx.fill();
+      ctx.strokeStyle = "#5C5388";
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+
+      // 頂部斜切面 #F5F3FD
+      ctx.fillStyle = "#F5F3FD";
+      ctx.strokeStyle = "#5C5388";
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + dx, y + dy);
+      ctx.lineTo(x + w + dx, y + dy);
+      ctx.lineTo(x + w, y);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // 右側立體厚度面 #ABA2D1
+      ctx.fillStyle = "#ABA2D1";
+      ctx.beginPath();
+      ctx.moveTo(x + w, y);
+      ctx.lineTo(x + w + dx, y + dy);
+      ctx.lineTo(x + w + dx, y + h + dy);
+      ctx.lineTo(x + w, y + h);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // 正面柔和淡紫微漸層 #EAE6F8 → #CFC8EA
+      const dbGrad = ctx.createLinearGradient(x, y, x, y + h);
+      dbGrad.addColorStop(0, "#EAE6F8");
+      dbGrad.addColorStop(1, "#CFC8EA");
+      rrect(x, y, w, h, 14);
+      ctx.fillStyle = dbGrad;
+      ctx.fill();
+      ctx.lineWidth = 2.2;
+      ctx.strokeStyle = world.vaultCracked ? "#EA580C" : "#5C5388";
+      ctx.stroke();
+
+      // 四角六角鉚釘 #867DB3
+      ctx.fillStyle = "#867DB3";
+      [[x + 14, y + 14], [x + w - 14, y + 14], [x + 14, y + h - 14], [x + w - 14, y + h - 14]].forEach(([rx, ry]) => {
+        ctx.beginPath();
+        ctx.arc(rx, ry, 5, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // 左側強化玻璃觀察窗 #FAF9FF
+      const wx = x + 18, wy = y + 26, ww = 204, wh = 414;
+      rrect(wx, wy, ww, wh, 12);
+      ctx.fillStyle = "#FAF9FF";
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = world.vaultCracked ? "#EF4444" : "#867DB3";
+      ctx.stroke();
+
+      // 玻璃窗頂部 VIP_TICKETS 識別標籤
+      ctx.font = '700 16px ui-monospace, monospace';
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#5C5388";
+      ctx.fillText("VIP_TICKETS", wx + ww / 2, wy + 28);
+
+      // 庫存計數器 LED 顯示卡
+      const flashRed = world.vaultCracked && !prefersReducedMotion && Math.sin(performance.now() * 0.015) > 0;
+      rrect(wx + 12, wy + 44, ww - 24, 54, 10);
+      ctx.fillStyle = world.vaultCracked ? (flashRed ? "#FECACA" : "#FEE2E2") : "#FFFFFF";
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = world.vaultCracked ? "#EF4444" : "#867DB3";
+      ctx.stroke();
+
+      ctx.font = '700 16px "Noto Sans TC", sans-serif';
+      ctx.textAlign = "left";
+      ctx.fillStyle = world.vaultCracked ? "#991B1B" : "#475569";
+      ctx.fillText("庫存", wx + 28, wy + 77);
+
+      rrect(wx + 114, wy + 52, 62, 38, 8);
+      ctx.fillStyle = world.vaultCracked ? "#DC2626" : (world.stock === 0 ? "#059669" : "#2563EB");
+      ctx.fill();
+
+      ctx.font = '700 22px ui-monospace, monospace';
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillText(String(world.stock), wx + 145, wy + 78);
+
+      // 3 層資料表貨架
+      for (let r = 0; r < 3; r++) {
+        const ry = wy + 118 + r * 92;
+        rrect(wx + 12, ry, ww - 24, 78, 8);
+        ctx.fillStyle = "#F1EFFA";
+        ctx.fill();
+        ctx.strokeStyle = "#C9C1E6";
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+
+        ctx.fillStyle = "#DDD8EF";
+        ctx.fillRect(wx + 12, ry + 68, ww - 24, 10);
+
+        if (r === 0 && world.ticketVisible) {
+          const tx = wx + 22, ty = ry + 16, tw = ww - 44, th = 42;
+          ctx.fillStyle = "#FDE68A";
+          ctx.beginPath();
+          ctx.moveTo(tx, ty); ctx.lineTo(tx + 7, ty - 6); ctx.lineTo(tx + tw + 7, ty - 6); ctx.lineTo(tx + tw, ty);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.fillStyle = "#D97706";
+          ctx.beginPath();
+          ctx.moveTo(tx + tw, ty); ctx.lineTo(tx + tw + 7, ty - 6); ctx.lineTo(tx + tw + 7, ty + th - 6); ctx.lineTo(tx + tw, ty + th);
+          ctx.closePath();
+          ctx.fill();
+
+          const tGrad = ctx.createLinearGradient(tx, ty, tx, ty + th);
+          tGrad.addColorStop(0, "#FBBF24");
+          tGrad.addColorStop(1, "#F59E0B");
+          rrect(tx, ty, tw, th, 6);
+          ctx.fillStyle = tGrad;
+          ctx.fill();
+          ctx.strokeStyle = "#FEF3C7";
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+
+          ctx.font = '700 15px "Noto Sans TC", sans-serif';
+          ctx.textAlign = "center";
+          ctx.fillStyle = "#451A03";
+          ctx.fillText("#01 | VIP 門票", tx + tw / 2, ty + 26);
+        } else {
+          ctx.font = '600 15px "Noto Sans TC", sans-serif';
+          ctx.textAlign = "center";
+          ctx.fillStyle = "#867DB3";
+          ctx.fillText(r === 0 ? "已售出" : "空槽位", wx + ww / 2, ry + 44);
+        }
+      }
+
+      // 斜向淡白玻璃反光條
+      ctx.save();
+      ctx.fillStyle = "rgba(255, 255, 255, 0.35)";
+      ctx.beginPath();
+      ctx.moveTo(wx + 12, wy + 8);
+      ctx.lineTo(wx + 62, wy + 8);
+      ctx.lineTo(wx + 18, wy + wh - 8);
+      ctx.lineTo(wx + 12, wy + wh - 8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // 橘紅色結構裂痕（超賣異常時）
+      if (world.vaultCracked) {
+        ctx.save();
+        ctx.strokeStyle = "#EA580C";
+        ctx.shadowColor = "#EF4444";
+        ctx.shadowBlur = 10;
+        ctx.lineWidth = 3;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(wx + 24, wy + 130); ctx.lineTo(wx + 64, wy + 178); ctx.lineTo(wx + 48, wy + 224); ctx.lineTo(wx + 94, wy + 268);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(wx + 184, wy + 165); ctx.lineTo(wx + 148, wy + 208); ctx.lineTo(wx + 166, wy + 250);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 右側淡紫門鎖機構（雕刻外環 + 六輻條轉盤 + 三根拉絲鋼製鎖栓）
+      const lx = x + 234, ly = y + 26, lw = 74, lh = 414;
+      rrect(lx, ly, lw, lh, 10);
+      ctx.fillStyle = "#DDD8EF";
+      ctx.fill();
+      ctx.strokeStyle = "#867DB3";
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+
+      [66, 200, 334].forEach((oy) => {
+        ctx.fillStyle = "#E2E8F0";
+        ctx.strokeStyle = "#64748B";
+        ctx.lineWidth = 1.3;
+        rrect(lx - 12 - world.boltExtend, ly + oy, 22 + world.boltExtend, 14, 3);
+        ctx.fill();
+        ctx.stroke();
+      });
+
+      const cx = lx + lw / 2, cy = ly + 207;
+      ctx.strokeStyle = "#C9C1E6";
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 31, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(world.wheelAngle);
+      ctx.strokeStyle = "#8178B0";
+      ctx.lineWidth = 4;
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(Math.cos(a) * 22, Math.sin(a) * 22);
+        ctx.stroke();
+      }
+      ctx.beginPath();
+      ctx.arc(0, 0, 21, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = "#FFFFFF";
+      ctx.beginPath();
+      ctx.arc(0, 0, 8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      ctx.restore();
+    }
+
+    // ACID 交易鎖定閘門（3 個亮鋼機械零件可獨立飛入組裝）
+    function drawAcidGate() {
+      const gx = 874, gy = 374;
+
+      if (world.gateBlueprint > 0.01) {
+        ctx.save();
+        ctx.globalAlpha = world.gateBlueprint;
+        ctx.strokeStyle = "#2563EB";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 4]);
+        rrect(gx - 34, gy - 118, 86, 178, 12);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      if (!world.gateVisible && world.partBase <= 0.01) return;
+      ctx.save();
+
+      // 1. 單行道軌道底座（亮銀鋼 + 藍色方向箭頭）
+      if (world.partBase > 0.01) {
+        const p = world.partBase;
+        ctx.save();
+        ctx.globalAlpha = clamp01(p * 1.4);
+        ctx.translate(0, (1 - p) * 86);
+        ctx.fillStyle = "#E2E8F0";
+        ctx.strokeStyle = "#64748B";
+        ctx.lineWidth = 1.6;
+        rrect(gx - 32, gy + 32, 84, 20, 5);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#2563EB";
+        for (let ax = gx - 22; ax <= gx + 28; ax += 22) {
+          ctx.beginPath();
+          ctx.moveTo(ax, gy + 37);
+          ctx.lineTo(ax + 10, gy + 42);
+          ctx.lineTo(ax, gy + 47);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // 2. 電磁鎖舌橫桿
+      if (world.partBolt > 0.01) {
+        const p = world.partBolt;
+        ctx.save();
+        ctx.globalAlpha = clamp01(p * 1.4);
+        ctx.translate(0, -(1 - p) * 100);
+        rrect(gx - 4, gy - 26, 26, 22, 5);
+        ctx.fillStyle = "#2563EB";
+        ctx.fill();
+        ctx.strokeStyle = "#BFDBFE";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        ctx.save();
+        ctx.translate(gx + 9, gy - 15);
+        ctx.rotate(world.gateLocked ? 0 : -0.82);
+        rrect(-5, -4, 10, 56, 4);
+        ctx.fillStyle = world.gateLocked ? "#EF4444" : "#E2E8F0";
+        ctx.fill();
+        ctx.strokeStyle = "#475569";
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+        ctx.restore();
+        ctx.restore();
+      }
+
+      // 3. 紅綠燈號誌柱（#475569 燈箱）
+      if (world.partLight > 0.01) {
+        const p = world.partLight;
+        ctx.save();
+        ctx.globalAlpha = clamp01(p * 1.4);
+        ctx.translate(-(1 - p) * 70, -(1 - p) * 70);
+
+        ctx.fillStyle = "#94A3B8";
+        ctx.fillRect(gx + 5, gy - 42, 8, 76);
+
+        rrect(gx - 8, gy - 110, 34, 70, 9);
+        ctx.fillStyle = "#475569";
+        ctx.fill();
+        ctx.strokeStyle = "#1E293B";
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+
+        // 紅燈
+        ctx.beginPath();
+        ctx.arc(gx + 9, gy - 90, 9.5, 0, Math.PI * 2);
+        ctx.fillStyle = world.gateLocked ? "#EF4444" : "#334155";
+        ctx.fill();
+
+        // 綠燈
+        ctx.beginPath();
+        ctx.arc(gx + 9, gy - 61, 9.5, 0, Math.PI * 2);
+        ctx.fillStyle = !world.gateLocked ? "#10B981" : "#334155";
+        ctx.fill();
+
+        rrect(gx - 42, gy + 62, 102, 28, 7);
+        ctx.fillStyle = world.gateLocked ? "#FEE2E2" : "#D1FAE5";
+        ctx.fill();
+        ctx.strokeStyle = world.gateLocked ? "#EF4444" : "#10B981";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.font = '700 15px "Noto Sans TC", sans-serif';
+        ctx.textAlign = "center";
+        ctx.fillStyle = world.gateLocked ? "#991B1B" : "#065F46";
+        ctx.fillText(world.gateLocked ? "紅燈上鎖" : "綠燈通行", gx + 9, gy + 81);
+        ctx.restore();
+      }
+
+      if (world.gateFlash > 0.01) {
+        ctx.strokeStyle = `rgba(16, 185, 129, ${world.gateFlash})`;
+        ctx.lineWidth = 4;
+        rrect(gx - 38, gy - 120, 94, 180, 14);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawPacket(pkt, hasTicket) {
+      if (!pkt.visible) return;
+      ctx.save();
+      ctx.translate(pkt.x, pkt.y);
+      ctx.shadowColor = "rgba(15, 23, 42, 0.22)";
+      ctx.shadowBlur = 10;
+      ctx.shadowOffsetY = 4;
+
+      rrect(-60, -21, 120, 42, 10);
+      ctx.fillStyle = pkt.color;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetY = 0;
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = pkt.border;
+      ctx.stroke();
+
+      ctx.font = '700 15px "Noto Sans TC", ui-monospace, sans-serif';
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillText(pkt.label, 0, 6);
+
+      if (pkt.tag) {
+        rrect(-48, -48, 96, 24, 6);
+        ctx.fillStyle = "#1E293B";
+        ctx.fill();
+        ctx.font = '700 15px "Noto Sans TC", sans-serif';
+        ctx.fillStyle = "#FDE047";
+        ctx.fillText(pkt.tag, 0, -31);
+      }
+
+      if (hasTicket) {
+        rrect(-34, 26, 68, 22, 5);
+        ctx.fillStyle = "#F59E0B";
+        ctx.fill();
+        ctx.strokeStyle = "#FEF3C7";
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+        ctx.font = '700 15px "Noto Sans TC", sans-serif';
+        ctx.fillStyle = "#451A03";
+        ctx.fillText("VIP 票", 0, 42);
+      }
+      ctx.restore();
+    }
+
+    function renderScene() {
+      const { dpr, scale, offsetX, offsetY } = viewTransform;
+      const viewW = canvas.width / dpr;
+      const viewH = canvas.height / dpr;
+      ctx.save();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, viewW, viewH);
+
+      drawStudioBackground(viewW, viewH);
+
+      ctx.translate(offsetX, offsetY);
+      ctx.scale(scale, scale);
+
+      drawRoutesAndQueueCorridor();
+      drawBrowser(36, 86, "使用者 A｜VIP 購票", "#2563EB", world.browserA, f5TimerA);
+      drawBrowser(36, 358, "使用者 B｜VIP 購票", "#6366F1", world.browserB, f5TimerB);
+      drawBackendServer();
+      drawDatabaseVault();
+      drawAcidGate();
+      drawPacket(world.pktA, world.ticketInA);
+      drawPacket(world.pktB, world.ticketInB);
+
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // 8. 互動事件與主迴圈
+    // =========================================================================
+    function switchMode(mode) {
+      appMode = mode;
+      const isLesson = mode === "lesson";
+      document.getElementById("tab-lesson").classList.toggle("active", isLesson);
+      document.getElementById("tab-lesson").setAttribute("aria-selected", String(isLesson));
+      document.getElementById("tab-sandbox").classList.toggle("active", !isLesson);
+      document.getElementById("tab-sandbox").setAttribute("aria-selected", String(!isLesson));
+
+      document.getElementById("lesson-pills").classList.toggle("hidden", !isLesson);
+      document.getElementById("lesson-nav").classList.toggle("hidden", !isLesson);
+      document.getElementById("sandbox-controls").classList.toggle("hidden", isLesson);
+
+      toggleSqlPopover(false);
+      if (isLesson) {
+        goToStep(currentStep);
+      } else {
+        resetSandbox();
+      }
+      requestAnimationFrame(resizeCanvas);
+      lastSig = "";
+    }
+
+    function goToStep(s) {
+      currentStep = Math.max(1, Math.min(7, s));
+      stepElapsed = 0;
+      stepPlaying = true;
+      if (currentStep === 1 || currentStep === 4) { f5TimerA = 0.25; f5TimerB = 0.25; }
+      lastSig = "";
+    }
+
+    function resetSandbox() {
+      sbElapsed = 0;
+      sbState = "idle";
+      f5TimerA = 0.25;
+      f5TimerB = 0.25;
+      lastSig = "";
+    }
+
+    function toggleSqlPopover(force) {
+      const pop = document.getElementById("sql-popover");
+      const btn = document.getElementById("btn-sql-toggle");
+      const arrow = document.getElementById("sql-arrow");
+      const open = typeof force === "boolean" ? force : !pop.classList.contains("open");
+      pop.classList.toggle("open", open);
+      btn.setAttribute("aria-expanded", String(open));
+      arrow.textContent = open ? "▼" : "▲";
+    }
+
+    document.getElementById("tab-lesson").addEventListener("click", () => switchMode("lesson"));
+    document.getElementById("tab-sandbox").addEventListener("click", () => switchMode("sandbox"));
+
+    document.querySelectorAll(".step-pill").forEach((btn) => {
+      btn.addEventListener("click", () => goToStep(Number(btn.dataset.step)));
+    });
+
+    document.getElementById("btn-prev").addEventListener("click", () => { if (currentStep > 1) goToStep(currentStep - 1); });
+    document.getElementById("btn-replay").addEventListener("click", () => { stepElapsed = 0; stepPlaying = true; lastSig = ""; });
+    document.getElementById("btn-next").addEventListener("click", () => {
+      if (currentStep < 7) goToStep(currentStep + 1);
+      else switchMode("sandbox");
+    });
+
+    document.getElementById("btn-sql-toggle").addEventListener("click", () => toggleSqlPopover());
+    document.getElementById("btn-sql-close").addEventListener("click", () => toggleSqlPopover(false));
+
+    document.getElementById("sb-lock-off").addEventListener("click", () => {
+      sbLockEnabled = false;
+      document.getElementById("sb-lock-off").className = "choice-btn active-off";
+      document.getElementById("sb-lock-on").className = "choice-btn";
+      resetSandbox();
+    });
+
+    document.getElementById("sb-lock-on").addEventListener("click", () => {
+      sbLockEnabled = true;
+      document.getElementById("sb-lock-on").className = "choice-btn active-on";
+      document.getElementById("sb-lock-off").className = "choice-btn";
+      resetSandbox();
+    });
+
+    document.getElementById("sb-speed-1x").addEventListener("click", () => {
+      sbSpeed = 1.0;
+      document.getElementById("sb-speed-1x").className = "choice-btn active-speed";
+      document.getElementById("sb-speed-05x").className = "choice-btn";
+    });
+
+    document.getElementById("sb-speed-05x").addEventListener("click", () => {
+      sbSpeed = 0.5;
+      document.getElementById("sb-speed-05x").className = "choice-btn active-speed";
+      document.getElementById("sb-speed-1x").className = "choice-btn";
+    });
+
+    document.getElementById("btn-sb-run").addEventListener("click", () => {
+      sbElapsed = 0;
+      sbState = "running";
+      lastSig = "";
+    });
+
+    document.getElementById("btn-sb-reset").addEventListener("click", resetSandbox);
+
+    window.addEventListener("keydown", (e) => {
+      if (appMode !== "lesson") return;
+      if (e.key === "ArrowRight" || e.key === " ") {
+        e.preventDefault();
+        if (currentStep < 7) goToStep(currentStep + 1);
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        if (currentStep > 1) goToStep(currentStep - 1);
+      } else if (e.key.toLowerCase() === "r") {
+        e.preventDefault();
+        stepElapsed = 0;
+        stepPlaying = true;
+      }
+    });
+
+    // 點擊畫布 F5 小按鍵互動
+    canvas.addEventListener("click", (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const lx = (e.clientX - rect.left - viewTransform.offsetX) / viewTransform.scale;
+      const ly = (e.clientY - rect.top - viewTransform.offsetY) / viewTransform.scale;
+      if (lx >= 234 && lx <= 284 && ly >= 88 && ly <= 118) {
+        f5TimerA = 0.25;
+        if (appMode === "sandbox") resetSandbox(); else { stepElapsed = 0; stepPlaying = true; }
+      } else if (lx >= 234 && lx <= 284 && ly >= 360 && ly <= 390) {
+        f5TimerB = 0.25;
+        if (appMode === "sandbox") resetSandbox(); else { stepElapsed = 0; stepPlaying = true; }
+      }
+    });
+
+    let lastTime = performance.now();
+    function mainLoop(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      world.gearAngle += prefersReducedMotion ? 0 : dt * 0.6;
+      if (f5TimerA > 0) f5TimerA = Math.max(0, f5TimerA - dt);
+      if (f5TimerB > 0) f5TimerB = Math.max(0, f5TimerB - dt);
+
+      if (appMode === "lesson") {
+        const dur = STEP_DURATIONS[currentStep] || 2.5;
+        if (stepPlaying) {
+          stepElapsed += dt;
+          if (stepElapsed >= dur) { stepElapsed = dur; stepPlaying = false; }
+        }
+        evaluateStep(currentStep, stepElapsed / dur);
+      } else {
+        const targetG = sbLockEnabled ? 1 : 0;
+        sbGateProgress += (targetG - sbGateProgress) * Math.min(1, dt * 8);
+        if (Math.abs(targetG - sbGateProgress) < 0.01) sbGateProgress = targetG;
+
+        if (sbState === "idle") {
+          evaluateStep(1, 1);
+          world.gateVisible = sbGateProgress > 0.02;
+          world.partBase = world.partBolt = world.partLight = sbGateProgress;
+        } else {
+          if (sbState === "running") {
+            sbElapsed += dt * sbSpeed;
+            if (sbElapsed >= SB_DURATION) { sbElapsed = SB_DURATION; sbState = "done"; }
+          }
+          const ratio = sbElapsed / SB_DURATION;
+          if (!sbLockEnabled) {
+            if (ratio < 0.45) evaluateStep(2, ratio / 0.45);
+            else evaluateStep(3, (ratio - 0.45) / 0.55);
+          } else {
+            if (ratio < 0.34) evaluateStep(5, ratio / 0.34);
+            else if (ratio < 0.68) evaluateStep(6, (ratio - 0.34) / 0.34);
+            else evaluateStep(7, (ratio - 0.68) / 0.32);
+          }
+        }
+      }
+
+      world.wheelAngle += ((world.gateLocked ? Math.PI * 0.72 : 0) - world.wheelAngle) * Math.min(1, dt * 10);
+      world.boltExtend += ((world.gateLocked ? 6 : 0) - world.boltExtend) * Math.min(1, dt * 10);
+
+      syncUI();
+      renderScene();
+      requestAnimationFrame(mainLoop);
+    }
+
+    function boot() {
+      resizeCanvas();
+      evaluateStep(1, 1);
+      syncUI();
+      renderScene();
+      requestAnimationFrame(mainLoop);
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", boot);
+    } else {
+      boot();
+    }
+    window.addEventListener("load", resizeCanvas);
+  })();
+</script>
