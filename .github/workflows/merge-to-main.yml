@@ -27,10 +27,16 @@ jobs:
       with:
         node-version: 18
 
-    - name: Install node modules
-      run: |
-        hugo mod npm pack
-        npm install
+    - name: Install Node modules & Dart Sass
+        run: |
+          hugo mod npm pack
+          npm ci
+          DART_SASS_VERSION="1.77.8"
+          curl -fsSL "https://github.com/sass/dart-sass/releases/download/${DART_SASS_VERSION}/dart-sass-${DART_SASS_VERSION}-linux-x64.tar.gz" -o dart-sass.tar.gz
+          sudo mkdir -p /opt/dart-sass
+          sudo tar -xzf dart-sass.tar.gz -C /opt/dart-sass --strip-components=1
+          rm -f dart-sass.tar.gz
+          echo "/opt/dart-sass" >> $GITHUB_PATH
 
     - name: Build
       run: hugo --minify

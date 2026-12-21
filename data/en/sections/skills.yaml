@@ -13,59 +13,82 @@ section:
 buttons:
 - name: All
   filter: "all"
-- name: Basic
-  filter: "basic"
-- name: Language
-  filter: "language"
-- name: Container
-  filter: "container"
-- name: Others
-  filter: "others"
+- name: Programming
+  filter: "programming"
+- name: System
+  filter: "system"
+- name: Cloud
+  filter: "cloud"
+- name: DevOps
+  filter: "devops"
+- name: "AI / Data"
+  filter: "ai-data"
+- name: "Low-Code Tools"
+  filter: "low-code-tools"
 
 # Your Skills.
 # Give a summary of you each skill in the summary section.
 skills:
-- name: Kubernetes
-  logo: /images/sections/skills/kubernetes.png
-  summary: "Capable of deploying, managing application on Kubernetes. Experienced in writing Kubernetes controllers for CRDs."
-  categories: ["container"]
-  url: "https://kubernetes.io/"
-
 - name: Go Development
   logo: /images/sections/skills/go.png
-  summary: "Using as the main language for professional development. Capable of writing scalable, testable, and maintainable program."
-  categories: ["basic", "language"]
+  summary: "Experienced in backend development using Go and the Gin framework. Proficient in designing RESTful APIs and building high-performance concurrent applications with Goroutines and Channels."
+  categories: ["programming"]
   url: "https://golang.org/"
 
-- name: Cloud Computing
-  logo: /images/sections/skills/cloud.png
-  summary: "Worked with most of the major clouds such as GCP, AWS, Azure etc."
-  categories: ["others"]
+- name: PostgreSQL
+  logo: ""
+  summary: "Experienced in relational schema design, indexing, and backend transaction concurrency control. Capable of managing database backups, restoration, and routine maintenance."
+  categories: ["programming", "ai-data"]
+  url: ""
+
+- name: AWS Cloud Architecture
+  logo: /images/sections/skills/aws-logo.png
+  summary: "Experienced in deploying containerized services, relational databases, and AI applications on AWS using ECS, RDS, S3, and CloudFront. Capable of configuring VPC networking, IAM permissions, and scalable cloud infrastructure."
+  categories: ["cloud", "system"]
+  url: "https://aws.amazon.com/"
+
+- name: Azure Cloud Architecture
+  logo: "/images/sections/skills/Microsoft_Azure.png"
+  summary: "Familiar with core Microsoft Azure cloud services, including virtual machines, storage accounts, and virtual networking. Capable of configuring cloud environments and deploying web and data applications."
+  categories: ["cloud", "system"]
 
 - name: Docker
   logo: /images/sections/skills/docker.svg
-  summary: "Write most of the programs as dockerized container. Experienced with multi-stage, multi-arch build process."
-  categories: ["container"]
+  summary: "Capable of containerizing microservices, orchestrating multi-container applications, and deploying across on-premise servers and cloud platforms like AWS ECS."
+  categories: ["devops"]
   url: "https://www.docker.com/"
 
-- name: Prometheus
-  logo: /images/sections/skills/prometheus.png
-  summary: "Capable of setup, configure Prometheus metrics. Experienced with PromQL, AlertManager. Also, experienced with writing metric exporters."
-  categories: ["basic"]
-  url: "https://prometheus.io/"
+- name: Statistical Analysis
+  logo: /images/sections/skills/statistical-logo.jpg
+  summary: "Experienced in hypothesis testing, regression modeling, and causal inference for tabular and biomedical datasets. Proficient in exploratory data analysis and statistical validation using Python and R."
+  categories: ["ai-data"]
 
 - name: Linux
   logo: /images/sections/skills/linux.png
-  summary: "Using as the main operating system. Capable of writing bash/shell scripts."
+  summary: "Experienced in administering Ubuntu Linux servers for backend and GPU workloads. Proficient in shell scripting, system monitoring, service configuration, and network troubleshooting."
   categories: ["others"]
 
 - name: Git
   logo: /images/sections/skills/git.png
-  summary: "Experienced with git-based development. Mostly, use Github. Also, have experience in working with GitLab."
-  categories: ["basic"]
+  summary: "Proficient in Git version control, branching workflows, and collaborative code reviews across GitHub and GitLab. Experienced in integrating repositories with automated testing and deployment pipelines."
+  categories: ["devops"]
   url: "https://git-scm.com/"
 
-- name: C++
-  logo: /images/sections/skills/c++.png
-  summary: "Know basic C/C++ programming. Used for contest programming and problem solving."
-  categories: ["basic", "language"]
+- name: Python
+  logo: /images/sections/skills/python-logo.jpg
+  summary: "Proficient in building backend APIs, data pipelines, and AI workflows with Python. Experienced with FastAPI, gRPC, PyTorch, Pandas, and automated browser scraping using Playwright."
+  categories: ["programming", "ai-data"]
+
+- name: System Design
+  summary: "Capable of designing modular microservices and event-driven architectures using REST, gRPC, and MQTT. Experienced in integrating caching (Redis), object storage (MinIO), and message queues for reliable throughput."
+  categories: ["devops", "system"]
+
+- name: n8n
+  logo: /images/sections/skills/n8n-logo.png
+  summary: "Experienced in building automated workflows and webhook integrations with n8n. Capable of connecting messaging APIs (LINE), notification services, and LLM pipelines to streamline repetitive tasks."
+  categories: ["low-code-tools"]
+
+- name: Google Looker Studio
+  logo: /images/sections/skills/ic_data_studio.png
+  summary: "Capable of connecting SQL databases and spreadsheet data sources to build interactive dashboards, track operational metrics, and automate visual reporting."
+  categories: ["low-code-tools", "ai-data"]

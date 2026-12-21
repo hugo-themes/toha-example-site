@@ -1,0 +1,1813 @@
+<style>
+  #app {
+    --bg-top: #edf6ff;
+    --bg-bottom: #d8ebff;
+    --navy: #1e293b;
+    --navy-soft: #334155;
+    --slate: #64748b;
+    --border: #cbd5e1;
+    --blue: #2563eb;
+    --blue-light: #dbeafe;
+    --green: #059669;
+    --green-light: #d1fae5;
+    --red: #dc2626;
+    --red-light: #fee2e2;
+    --amber: #d97706;
+    --amber-light: #fef3c7;
+
+    width: 100%;
+    height: 100%;
+    display: flex;
+    min-height: 0;
+    overflow: hidden;
+    position: relative;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", sans-serif;
+    color: var(--navy);
+    background: linear-gradient(145deg, var(--bg-top) 0%, var(--bg-bottom) 100%);
+    user-select: none;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :where(#app, #app *, #app *::before, #app *::after) {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  .slide-body-sandbox #app {
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+  }
+
+  body > #app {
+    height: 100dvh;
+  }
+
+  #app:fullscreen,
+  #app:-webkit-full-screen {
+    width: 100vw !important;
+    height: 100dvh !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+
+  #app .fullscreen-btn {
+    position: absolute;
+    top: 12px;
+    right: 14px;
+    z-index: 32;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    border: 1.5px solid var(--border);
+    background: rgba(248, 250, 252, 0.96);
+    color: var(--navy);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+  }
+
+  #app .fullscreen-btn:hover {
+    background: #e2e8f0;
+    border-color: #94a3b8;
+  }
+
+  #app .fullscreen-btn:active {
+    transform: scale(0.96);
+  }
+
+  #app .fullscreen-btn:focus-visible {
+    outline: 3px solid var(--blue);
+    outline-offset: 2px;
+  }
+
+  #app .fullscreen-btn svg {
+    width: 17px;
+    height: 17px;
+    display: block;
+  }
+
+  #app .hidden {
+    display: none !important;
+  }
+
+  #app .stage-wrapper {
+    flex: 1;
+    position: relative;
+    min-width: 0;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* 舞台上方 5 幕快速分鏡切換膠囊列 */
+  .stage-pills {
+    position: absolute;
+    top: 14px;
+    left: 16px;
+    right: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  .pill-group {
+    display: flex;
+    gap: 8px;
+    pointer-events: auto;
+    flex-wrap: wrap;
+  }
+
+  .step-dot-btn {
+    background: rgba(255, 255, 255, 0.95);
+    border: 2px solid #94a3b8;
+    color: var(--navy);
+    font-size: 15px;
+    font-weight: 700;
+    padding: 5px 13px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.16s ease;
+    white-space: nowrap;
+  }
+
+  .step-dot-btn:hover {
+    border-color: var(--navy);
+    transform: translateY(-1px);
+  }
+
+  .step-dot-btn.active {
+    background: var(--blue);
+    border-color: var(--navy);
+    color: #ffffff;
+    box-shadow: 0 3px 0 var(--navy);
+  }
+
+  .step-dot-btn.safe.active {
+    background: var(--green);
+  }
+
+  .step-dot-btn.warn.active {
+    background: var(--amber);
+  }
+
+  .step-dot-btn.danger.active {
+    background: var(--red);
+  }
+
+  /* 右側自適應教學解說側欄 */
+  #app aside.sidebar {
+    width: clamp(310px, 27vw, 400px);
+    min-width: 310px;
+    max-width: 400px;
+    height: 100%;
+    background: #ffffff;
+    border-left: 2px solid var(--border);
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 10px;
+    overflow: hidden;
+    position: relative;
+    z-index: 15;
+  }
+
+  #app .sidebar-top {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-right: 2px;
+  }
+
+  .step-header {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-bottom: 10px;
+    border-bottom: 2px solid #f1f5f9;
+    flex-shrink: 0;
+  }
+
+  .step-tag {
+    align-self: flex-start;
+    font-size: 15px;
+    font-weight: 800;
+    padding: 3px 12px;
+    border-radius: 999px;
+    background: var(--blue-light);
+    color: var(--blue);
+    border: 1.5px solid #93c5fd;
+  }
+
+  .step-tag.safe {
+    background: var(--green-light);
+    color: var(--green);
+    border-color: #6ee7b7;
+  }
+
+  .step-tag.warn {
+    background: var(--amber-light);
+    color: var(--amber);
+    border-color: #fcd34d;
+  }
+
+  .step-tag.danger {
+    background: var(--red-light);
+    color: var(--red);
+    border-color: #fca5a5;
+  }
+
+  .step-title {
+    font-size: 20px;
+    font-weight: 800;
+    line-height: 1.35;
+    color: var(--navy);
+  }
+
+  /* 雙狀態對照卡 */
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+
+  .metric-card {
+    background: #f8fafc;
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 12px;
+  }
+
+  .metric-label {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--slate);
+    margin-bottom: 4px;
+  }
+
+  .metric-value {
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--navy);
+    line-height: 1.3;
+  }
+
+  .metric-value.safe {
+    color: var(--green);
+  }
+
+  .metric-value.warn {
+    color: var(--amber);
+  }
+
+  .metric-value.danger {
+    color: var(--red);
+  }
+
+  /* 重點條列解說區 */
+  .explain-box {
+    background: #f8fafc;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+
+  .explain-section h3 {
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--navy);
+    margin-bottom: 5px;
+  }
+
+  .explain-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .explain-list li {
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--navy-soft);
+    padding-left: 16px;
+    position: relative;
+    word-break: break-word;
+  }
+
+  .explain-list li::before {
+    content: "•";
+    position: absolute;
+    left: 2px;
+    font-weight: 900;
+    color: var(--blue);
+  }
+
+  /* 底部固定操作區與按需展開技術摘要抽屜 */
+  .sidebar-bottom {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    padding-top: 10px;
+    border-top: 2px solid #f1f5f9;
+    position: relative;
+    flex-shrink: 0;
+  }
+
+  .detail-toggle-btn {
+    width: 100%;
+    background: #f1f5f9;
+    border: 1.5px solid #94a3b8;
+    color: var(--navy);
+    font-size: 15px;
+    font-weight: 700;
+    padding: 8px 12px;
+    border-radius: 10px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    transition: background 0.15s ease;
+  }
+
+  .detail-toggle-btn:hover {
+    background: #e2e8f0;
+  }
+
+  /* 移至側欄底部的連續播放控制按鈕 */
+  .auto-play-btn {
+    width: 100%;
+    border: 2px solid var(--navy);
+    background: #eff6ff;
+    color: var(--blue);
+    font-size: 15px;
+    font-weight: 800;
+    padding: 9px 14px;
+    border-radius: 12px;
+    cursor: pointer;
+    box-shadow: 0 2px 0 var(--navy);
+    transition: all 0.15s ease;
+    white-space: nowrap;
+    text-align: center;
+  }
+
+  .auto-play-btn:hover {
+    background: #dbeafe;
+  }
+
+  .auto-play-btn:active {
+    transform: translateY(1px);
+    box-shadow: 0 1px 0 var(--navy);
+  }
+
+  .auto-play-btn.playing {
+    background: var(--amber);
+    color: #ffffff;
+  }
+
+  .floating-popover {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 0;
+    right: 0;
+    background: #0f172a;
+    color: #f8fafc;
+    border: 2px solid #334155;
+    border-radius: 14px;
+    padding: 14px;
+    box-shadow: 0 14px 32px rgba(15, 23, 42, 0.35);
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+    z-index: 30;
+  }
+
+  .floating-popover.open {
+    display: flex;
+  }
+
+  .popover-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-size: 15px;
+    font-weight: 800;
+    color: #38bdf8;
+  }
+
+  .popover-close {
+    background: #1e293b;
+    border: 1px solid #475569;
+    color: #ffffff;
+    font-size: 15px;
+    padding: 2px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .code-snippet {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 15px;
+    line-height: 1.45;
+    background: #1e293b;
+    padding: 10px;
+    border-radius: 8px;
+    white-space: pre-wrap;
+    word-break: break-word;
+    color: #e2e8f0;
+    max-height: 210px;
+    overflow-y: auto;
+    user-select: text;
+  }
+
+  .nav-controls {
+    display: grid;
+    grid-template-columns: 1fr auto 1.35fr;
+    gap: 8px;
+  }
+
+  .nav-btn {
+    border: 2px solid var(--navy);
+    background: #ffffff;
+    color: var(--navy);
+    font-size: 15px;
+    font-weight: 800;
+    padding: 10px 12px;
+    border-radius: 12px;
+    cursor: pointer;
+    box-shadow: 0 3px 0 var(--navy);
+    transition: transform 0.1s ease, background 0.15s ease;
+    white-space: nowrap;
+  }
+
+  .nav-btn:hover:not(:disabled) {
+    background: #f1f5f9;
+  }
+
+  .nav-btn:active:not(:disabled) {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 var(--navy);
+  }
+
+  .nav-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+
+  .nav-btn.primary {
+    background: var(--blue);
+    color: #ffffff;
+  }
+
+  .nav-btn.primary:hover:not(:disabled) {
+    background: #1d4ed8;
+  }
+
+  /* 鑲嵌於講義頁面或較矮視窗時自動精實間距，確保不截斷且不需往下捲動 */
+  #app.is-compact .stage-pills {
+    top: 10px;
+    left: 12px;
+    right: 12px;
+  }
+  #app.is-compact .pill-group {
+    gap: 6px;
+  }
+  #app.is-compact .step-dot-btn {
+    font-size: 13.5px;
+    padding: 4px 10px;
+  }
+  #app.is-compact aside.sidebar {
+    padding: 10px 12px;
+    gap: 6px;
+  }
+  #app.is-compact .sidebar-top {
+    gap: 7px;
+  }
+  #app.is-compact .step-header {
+    padding-bottom: 6px;
+    gap: 4px;
+    padding-right: 40px;
+  }
+  #app.is-compact .step-tag {
+    font-size: 13px;
+    padding: 2px 10px;
+  }
+  #app.is-compact .step-title {
+    font-size: 16.5px;
+  }
+  #app.is-compact .fullscreen-btn {
+    top: 9px;
+    right: 11px;
+    width: 31px;
+    height: 31px;
+    border-radius: 8px;
+  }
+  #app.is-compact .fullscreen-btn svg {
+    width: 15px;
+    height: 15px;
+  }
+  #app.is-compact .metrics-grid {
+    gap: 6px;
+  }
+  #app.is-compact .metric-card {
+    padding: 6px 9px;
+  }
+  #app.is-compact .metric-label {
+    font-size: 13px;
+    margin-bottom: 2px;
+  }
+  #app.is-compact .metric-value {
+    font-size: 14.5px;
+  }
+  #app.is-compact .explain-box {
+    padding: 8px 10px;
+    gap: 6px;
+  }
+  #app.is-compact .explain-section h3 {
+    font-size: 13.5px;
+    margin-bottom: 3px;
+  }
+  #app.is-compact .explain-list {
+    gap: 3px;
+  }
+  #app.is-compact .explain-list li {
+    font-size: 13.5px;
+    line-height: 1.38;
+  }
+  #app.is-compact .sidebar-bottom {
+    padding-top: 6px;
+    gap: 6px;
+  }
+  #app.is-compact .detail-toggle-btn {
+    font-size: 13.5px;
+    padding: 5px 10px;
+  }
+  #app.is-compact .auto-play-btn {
+    font-size: 13.5px;
+    padding: 6px 10px;
+  }
+  #app.is-compact .nav-btn {
+    font-size: 13.5px;
+    padding: 6px 9px;
+  }
+
+  /* 窄視窗／平板／手機自動響應式適配 */
+  @media (max-width: 960px) {
+    #app {
+      flex-direction: column;
+      height: auto;
+      min-height: 100dvh;
+      overflow: visible;
+    }
+    #app .stage-wrapper {
+      flex: none;
+      width: 100%;
+      height: clamp(430px, 78vw, 480px);
+    }
+    #app .stage-pills {
+      padding-right: 44px;
+    }
+    #app .pill-group {
+      gap: 6px;
+    }
+    #app .step-dot-btn {
+      font-size: 13px;
+      padding: 4px 10px;
+    }
+    #app aside.sidebar {
+      flex: none;
+      width: 100%;
+      max-width: none;
+      min-width: 0;
+      height: auto;
+      overflow: visible;
+      border-left: none;
+      border-top: 2px solid var(--border);
+      padding: 12px 16px 18px;
+    }
+    #app .sidebar-top {
+      overflow-y: visible;
+    }
+    #app .floating-popover {
+      position: static;
+      max-height: 260px;
+      margin-bottom: 4px;
+    }
+    #app .step-title {
+      font-size: 18px;
+    }
+  }
+</style>
+<div id="app" data-fit-viewport="true" role="main">
+  <button id="btn-fullscreen" class="fullscreen-btn" type="button" aria-label="切換全螢幕" title="全螢幕切換" aria-pressed="false">
+    <svg id="fs-icon-expand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+    </svg>
+    <svg id="fs-icon-compress" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/>
+    </svg>
+  </button>
+  <!-- 左側 2.5D 全景微縮知識世界舞台 -->
+  <div class="stage-wrapper" id="stage-container">
+    <canvas id="world-canvas"></canvas>
+
+    <!-- 舞台頂部 5 幕快速分鏡切換膠囊列 -->
+    <div class="stage-pills" id="stage-pills">
+      <div class="pill-group">
+        <button class="step-dot-btn active" data-step="0">1. 準備登入</button>
+        <button class="step-dot-btn safe" data-step="1">2. POST /login 成功</button>
+        <button class="step-dot-btn warn" data-step="2">3. 連線「喀嚓」切斷</button>
+        <button class="step-dot-btn" data-step="3">4. 全新連線空手出發</button>
+        <button class="step-dot-btn danger" data-step="4">5. 門口蓋出 401 退回</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 右側固定教學解說側欄 -->
+  <aside class="sidebar">
+    <div class="sidebar-top">
+      <div class="step-header">
+        <span id="step-tag" class="step-tag">第 1 幕 / 5｜初始狀態</span>
+        <h2 id="step-title" class="step-title">前端瀏覽器與後端伺服器待機就緒</h2>
+      </div>
+
+      <div class="metrics-grid">
+        <div class="metric-card">
+          <div class="metric-label">目前連線狀態</div>
+          <div id="metric-conn" class="metric-value">尚未建立連線</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">伺服器記憶狀態</div>
+          <div id="metric-mem" class="metric-value">無連線記憶</div>
+        </div>
+      </div>
+
+      <div class="explain-box">
+        <div class="explain-section">
+          <h3>👀 剛剛變了什麼</h3>
+          <ul id="list-what" class="explain-list">
+            <li>左側 <strong>前端瀏覽器</strong> 顯示登入畫面，準備向伺服器送出帳號密碼。</li>
+            <li>中央傳輸軌道清空，右側 <strong>後端應用伺服器</strong> 處於等待請求狀態。</li>
+          </ul>
+        </div>
+        <div class="explain-section">
+          <h3>⚙️ 背後原因</h3>
+          <ul id="list-why" class="explain-list">
+            <li>瀏覽器與後端伺服器各自獨立運作，平時不會保持長期連線。</li>
+            <li>只有當使用者點擊按鈕時，瀏覽器才會建立連線並發送一次 HTTP 請求。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- 底部操作列與按需展開技術摘要 -->
+    <div class="sidebar-bottom">
+      <div id="code-popover" class="floating-popover" role="dialog" aria-label="HTTP 請求與回應摘要">
+        <div class="popover-head">
+          <span id="popover-title">HTTP 請求與回應摘要</span>
+          <button id="popover-close" class="popover-close">關閉 ✕</button>
+        </div>
+        <pre id="popover-code" class="code-snippet"></pre>
+      </div>
+
+      <button id="btn-toggle-code" class="detail-toggle-btn">
+        <span>🔍 檢視本幕 HTTP 請求／回應摘要</span>
+        <span id="toggle-arrow">▲</span>
+      </button>
+
+      <button id="btn-autoplay" class="auto-play-btn" title="連續播放完整 5 幕因果流程">▶ 連續播放完整流程</button>
+
+      <div class="nav-controls">
+        <button id="btn-prev" class="nav-btn" disabled>◀ 上一步</button>
+        <button id="btn-replay" class="nav-btn" title="重播本幕動畫 (R)">重播 ↻</button>
+        <button id="btn-next" class="nav-btn primary">下一步 ▶</button>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<script>
+  (() => {
+    // ==========================================
+    // 1. 知識模型與 5 幕全景分鏡定義（嚴格純淨控制）
+    // ==========================================
+    const STEPS = [
+      {
+        id: 0,
+        tag: "第 1 幕 / 5｜初始全景",
+        tagType: "neutral",
+        title: "前端瀏覽器與後端伺服器待機就緒",
+        connText: "尚未建立連線",
+        connType: "neutral",
+        memText: "無連線記憶",
+        memType: "neutral",
+        what: [
+          "左側 <strong>前端瀏覽器</strong> 顯示登入畫面，準備向伺服器送出帳號密碼。",
+          "中央傳輸軌道清空，右側 <strong>後端應用伺服器</strong> 處於等待請求狀態。"
+        ],
+        why: [
+          "瀏覽器與後端伺服器各自獨立運作，平時不會保持長期連線。",
+          "只有當使用者點擊按鈕時，瀏覽器才會建立連線並發送一次 HTTP 請求。"
+        ],
+        popoverTitle: "第 1 幕｜待機狀態（尚未發送 HTTP 請求）",
+        code: `狀態：瀏覽器尚未建立連線
+目標伺服器：https://api.example.com
+待發送請求：POST /login（帳號密碼驗證）`,
+        duration: 1.6,
+        scene: "idle"
+      },
+      {
+        id: 1,
+        tag: "第 2 幕 / 5｜第一次請求",
+        tagType: "safe",
+        title: "POST /login 驗證成功，回傳 200 OK",
+        connText: "連線 #1 已建立",
+        connType: "safe",
+        memText: "當下驗證通過",
+        memType: "safe",
+        what: [
+          "傳輸軌道亮起藍色連線光束，<code>POST /login</code> 封包帶著帳號密碼送達伺服器。",
+          "伺服器驗證帳密正確，在出口蓋出綠色 <strong><code>200 OK</code></strong> 回傳給瀏覽器。"
+        ],
+        why: [
+          "在這一次連線的當下，伺服器剛核對完帳號密碼，所以確認你是合法使用者。",
+          "瀏覽器收到 <code>200 OK</code> 後，畫面隨即切換為登入成功狀態。"
+        ],
+        popoverTitle: "第 2 幕｜第一次請求：POST /login → 200 OK",
+        code: `>>> 前端發送請求（連線 #1）
+POST /login HTTP/1.1
+（夾帶使用者輸入的帳號與密碼）
+
+<<< 伺服器回傳回應（連線 #1）
+HTTP/1.1 200 OK
+驗證結果：帳號密碼正確，登入成功！`,
+        duration: 2.3,
+        scene: "login_success"
+      },
+      {
+        id: 2,
+        tag: "第 3 幕 / 5｜關鍵特寫",
+        tagType: "warn",
+        title: "回應一結束，連線光束「喀嚓」切斷熄滅！",
+        connText: "已「喀嚓」斷線",
+        connType: "warn",
+        memText: "記憶已清空歸零",
+        memType: "danger",
+        what: [
+          "<code>200 OK</code> 一送達瀏覽器，傳輸軌道中央的連線光束隨即 <strong>「喀嚓」切斷熄滅</strong>。",
+          "軌道斷成兩截並釋放資源，伺服器隨即清空這通連線的所有暫存記憶。"
+        ],
+        why: [
+          "HTTP 是 <strong>無狀態協定（Stateless）</strong>：每次請求與回應一結束就立刻掛斷電話。",
+          "伺服器不會為了省事而一直佔著電話線，也不會自動記住「剛才那個人是誰」。"
+        ],
+        popoverTitle: "第 3 幕｜連線立即釋放（Stateless 核心機制）",
+        code: `[TCP / HTTP 連線生命週期]
+1. 200 OK 回應已送達瀏覽器
+2. 伺服器與瀏覽器立即關閉「連線 #1」（釋放連線資源）
+3. 伺服器內部狀態：無任何保留連線（不記得上一個人是誰）`,
+        duration: 2.2,
+        scene: "cut_beam"
+      },
+      {
+        id: 3,
+        tag: "第 4 幕 / 5｜第二次請求",
+        tagType: "neutral",
+        title: "發起全新虛線連線，封包「空手」出發",
+        connText: "全新連線 #2（虛線）",
+        connType: "neutral",
+        memText: "視為全新陌生訪客",
+        memType: "warn",
+        what: [
+          "瀏覽器緊接著想讀取專案資料，重新發起一條 <strong>全新的虛線連線</strong>。",
+          "<code>GET /api/projects</code> 封包 <strong>空手出發</strong>，身上完全沒有攜帶任何身分憑證。"
+        ],
+        why: [
+          "因為上一條連線已經斷開，瀏覽器只能重新撥一通全新的請求。",
+          "如果前端沒有在封包裡主動附上身分證明，這個封包看起來就跟完全沒登入的路人一模一樣。"
+        ],
+        popoverTitle: "第 4 幕｜第二次請求：全新連線且未帶憑證",
+        code: `>>> 前端發送全新請求（連線 #2）
+GET /api/projects HTTP/1.1
+攜帶身分憑證：（無 — 空手出發）`,
+        duration: 2.1,
+        scene: "second_request_empty"
+      },
+      {
+        id: 4,
+        tag: "第 5 幕 / 5｜無情攔截",
+        tagType: "danger",
+        title: "門口直接蓋出紅色 401 Unauthorized 退回！",
+        connText: "連線 #2 遭拒絕",
+        connType: "danger",
+        memText: "認不出是剛登入者",
+        memType: "danger",
+        what: [
+          "伺服器收到這條全新連線，檢查封包發現 <strong>未攜帶任何身分憑證</strong>。",
+          "伺服器直接在門口蓋出紅色 <strong><code>401 Unauthorized</code></strong> 印章，將請求無情退回！"
+        ],
+        why: [
+          "對無狀態的伺服器而言，每一條新連線都是獨立事件，它不會把剛才的 <code>POST /login</code> 跟現在連在一起。",
+          "結論：<strong>連線會斷開 ➔ 下次是全新請求 ➔ 沒帶憑證就 401</strong>。"
+        ],
+        popoverTitle: "第 5 幕｜伺服器攔截回應：401 Unauthorized",
+        code: `<<< 伺服器回傳回應（連線 #2）
+HTTP/1.1 401 Unauthorized
+拒絕原因：全新連線且未攜帶身分憑證，伺服器無法確認你是誰！`,
+        duration: 2.4,
+        scene: "reject_401"
+      }
+    ];
+
+    // ==========================================
+    // 2. 狀態管理與減少動態偏好
+    // ==========================================
+    let currentStep = 0;
+    let animProgress = 1;
+    let isAutoPlaying = false;
+    let autoHoldTimer = 0;
+    let lastFrameTime = performance.now();
+    let clockTime = 0;
+
+    const prefersReducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    // ==========================================
+    // 3. 安全初始化入口
+    // ==========================================
+    function initApp() {
+      const appEl = document.getElementById("app");
+      const btnFullscreen = document.getElementById("btn-fullscreen");
+      const fsIconExpand = document.getElementById("fs-icon-expand");
+      const fsIconCompress = document.getElementById("fs-icon-compress");
+      const canvas = document.getElementById("world-canvas");
+      const ctx = canvas.getContext("2d");
+      const stageContainer = document.getElementById("stage-container");
+      const stagePills = document.getElementById("stage-pills");
+
+      const btnAutoPlay = document.getElementById("btn-autoplay");
+      const stepTagEl = document.getElementById("step-tag");
+      const stepTitleEl = document.getElementById("step-title");
+      const metricConnEl = document.getElementById("metric-conn");
+      const metricMemEl = document.getElementById("metric-mem");
+      const listWhatEl = document.getElementById("list-what");
+      const listWhyEl = document.getElementById("list-why");
+
+      const btnPrev = document.getElementById("btn-prev");
+      const btnReplay = document.getElementById("btn-replay");
+      const btnNext = document.getElementById("btn-next");
+      const dotBtns = Array.from(document.querySelectorAll(".step-dot-btn"));
+
+      const btnToggleCode = document.getElementById("btn-toggle-code");
+      const toggleArrow = document.getElementById("toggle-arrow");
+      const codePopover = document.getElementById("code-popover");
+      const popoverClose = document.getElementById("popover-close");
+      const popoverTitle = document.getElementById("popover-title");
+      const popoverCode = document.getElementById("popover-code");
+
+      // 停止自動播放
+      function stopAutoPlay() {
+        isAutoPlaying = false;
+        autoHoldTimer = 0;
+        btnAutoPlay.classList.remove("playing");
+        btnAutoPlay.textContent = "▶ 連續播放完整流程";
+      }
+
+      // 啟動自動連續播放（1 ➔ 5 幕）
+      function startAutoPlay() {
+        isAutoPlaying = true;
+        autoHoldTimer = 0;
+        btnAutoPlay.classList.add("playing");
+        btnAutoPlay.textContent = "⏸ 暫停連續播放";
+        applyStep(0, true);
+      }
+
+      // 套用指定幕次並重設動畫進度
+      function applyStep(idx, keepAuto = false) {
+        if (!keepAuto) {
+          stopAutoPlay();
+        }
+        currentStep = Math.max(0, Math.min(STEPS.length - 1, idx));
+        const step = STEPS[currentStep];
+
+        animProgress = prefersReducedMotion ? 1 : 0;
+        autoHoldTimer = 0;
+
+        stepTagEl.textContent = step.tag;
+        stepTagEl.className = "step-tag" + (step.tagType !== "neutral" ? ` ${step.tagType}` : "");
+        stepTitleEl.textContent = step.title;
+
+        metricConnEl.textContent = step.connText;
+        metricConnEl.className = "metric-value" + (step.connType !== "neutral" ? ` ${step.connType}` : "");
+
+        metricMemEl.textContent = step.memText;
+        metricMemEl.className = "metric-value" + (step.memType !== "neutral" ? ` ${step.memType}` : "");
+
+        listWhatEl.innerHTML = step.what.map(t => `<li>${t}</li>`).join("");
+        listWhyEl.innerHTML = step.why.map(t => `<li>${t}</li>`).join("");
+
+        popoverTitle.textContent = step.popoverTitle;
+        popoverCode.textContent = step.code;
+
+        btnPrev.disabled = currentStep === 0;
+        btnNext.disabled = currentStep === STEPS.length - 1;
+        btnNext.textContent = currentStep === STEPS.length - 1 ? "已達第 5 幕" : "下一步 ▶";
+
+        dotBtns.forEach((btn, i) => {
+          btn.classList.toggle("active", i === currentStep);
+        });
+      }
+
+      // 事件綁定
+      btnAutoPlay.addEventListener("click", () => {
+        if (isAutoPlaying) {
+          stopAutoPlay();
+        } else {
+          startAutoPlay();
+        }
+      });
+
+      btnPrev.addEventListener("click", () => applyStep(currentStep - 1, false));
+      btnNext.addEventListener("click", () => applyStep(currentStep + 1, false));
+      btnReplay.addEventListener("click", () => applyStep(currentStep, false));
+
+      dotBtns.forEach(btn => {
+        btn.addEventListener("click", () => {
+          applyStep(Number(btn.dataset.step), false);
+        });
+      });
+
+      btnToggleCode.addEventListener("click", () => {
+        const isOpen = codePopover.classList.toggle("open");
+        toggleArrow.textContent = isOpen ? "▼" : "▲";
+      });
+
+      popoverClose.addEventListener("click", () => {
+        codePopover.classList.remove("open");
+        toggleArrow.textContent = "▲";
+      });
+
+      window.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowRight" || e.key === " ") {
+          e.preventDefault();
+          if (currentStep < STEPS.length - 1) applyStep(currentStep + 1, false);
+        } else if (e.key === "ArrowLeft") {
+          e.preventDefault();
+          if (currentStep > 0) applyStep(currentStep - 1, false);
+        } else if (e.key.toLowerCase() === "r") {
+          e.preventDefault();
+          applyStep(currentStep, false);
+        }
+      });
+
+      function getFullscreenElement() {
+        return document.fullscreenElement || document.webkitFullscreenElement || null;
+      }
+
+      function syncFullscreenUI() {
+        const isFs = getFullscreenElement() === appEl;
+        fsIconExpand.classList.toggle("hidden", isFs);
+        fsIconCompress.classList.toggle("hidden", !isFs);
+        btnFullscreen.setAttribute("aria-pressed", String(isFs));
+        btnFullscreen.setAttribute("title", isFs ? "退出全螢幕" : "全螢幕切換");
+        btnFullscreen.setAttribute("aria-label", isFs ? "退出全螢幕" : "切換全螢幕");
+        requestAnimationFrame(resizeCanvas);
+      }
+
+      btnFullscreen.addEventListener("click", () => {
+        if (!getFullscreenElement()) {
+          if (appEl.requestFullscreen) appEl.requestFullscreen();
+          else if (appEl.webkitRequestFullscreen) appEl.webkitRequestFullscreen();
+        } else {
+          if (document.exitFullscreen) document.exitFullscreen();
+          else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+        }
+      });
+
+      document.addEventListener("fullscreenchange", syncFullscreenUI);
+      document.addEventListener("webkitfullscreenchange", syncFullscreenUI);
+
+      // High-DPI Canvas 響應式調整
+      function resizeCanvas() {
+        const isEmbedded = Boolean(appEl.closest(".slide-body-sandbox"));
+        const isFs = getFullscreenElement() === appEl;
+        if (!isEmbedded && !isFs) {
+          if (window.innerWidth > 960) {
+            document.documentElement.style.overflow = "hidden";
+            document.body.style.overflow = "hidden";
+            document.body.style.height = "100dvh";
+          } else {
+            document.documentElement.style.overflow = "";
+            document.body.style.overflow = "";
+            document.body.style.height = "";
+          }
+        }
+        appEl.classList.toggle("is-compact", !isFs && window.innerWidth > 960 && appEl.clientHeight > 0 && appEl.clientHeight < 710);
+
+        const rect = stageContainer.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      if (typeof ResizeObserver !== "undefined") {
+        new ResizeObserver(resizeCanvas).observe(stageContainer);
+      }
+      window.addEventListener("resize", resizeCanvas);
+      window.addEventListener("load", resizeCanvas);
+      resizeCanvas();
+
+      // 防護寬高為 0 或負半徑的圓角矩形繪製
+      function safeRoundRect(x, y, w, h, r) {
+        const sw = Math.max(0, w);
+        const sh = Math.max(0, h);
+        const rad = Math.max(0, Math.min(r, sw / 2, sh / 2));
+        ctx.beginPath();
+        ctx.moveTo(x + rad, y);
+        ctx.arcTo(x + sw, y, x + sw, y + sh, rad);
+        ctx.arcTo(x + sw, y + sh, x, y + sh, rad);
+        ctx.arcTo(x, y + sh, x, y, rad);
+        ctx.arcTo(x, y, x + sw, y, rad);
+        ctx.closePath();
+      }
+
+      // 在指定最大寬度內繪製文字（若過長則自動縮字級但不低於 13px 或安全截斷）
+      function drawFittedText(text, x, y, maxWidth, fontWeight, baseSize, fontFamily, fillStyle, align = "center") {
+        ctx.save();
+        ctx.fillStyle = fillStyle;
+        ctx.textAlign = align;
+        ctx.textBaseline = "middle";
+        let size = baseSize;
+        ctx.font = `${fontWeight} ${size}px ${fontFamily}`;
+        if (maxWidth > 0) {
+          while (ctx.measureText(text).width > maxWidth && size > 12) {
+            size -= 0.5;
+            ctx.font = `${fontWeight} ${size}px ${fontFamily}`;
+          }
+        }
+        ctx.fillText(text, x, y, maxWidth > 0 ? maxWidth : undefined);
+        ctx.restore();
+      }
+
+      // 動態計算寬度的膠囊標籤（支援最大寬度防護，絕不溢出）
+      function drawPillLabel(cx, cy, text, bg = "#ffffff", fg = "#1e293b", border = "#1e293b", fontSize = 15, maxW = 0) {
+        ctx.save();
+        const fontFam = `-apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", sans-serif`;
+        let fs = fontSize;
+        ctx.font = `800 ${fs}px ${fontFam}`;
+        let textW = ctx.measureText(text).width;
+        if (maxW > 40) {
+          while (textW + 26 > maxW && fs > 12) {
+            fs -= 0.5;
+            ctx.font = `800 ${fs}px ${fontFam}`;
+            textW = ctx.measureText(text).width;
+          }
+        }
+        const w = maxW > 40 ? Math.min(maxW, textW + 26) : textW + 26;
+        const h = fs + 15;
+        const x = cx - w / 2;
+        const y = cy - h / 2;
+
+        ctx.fillStyle = "rgba(30, 41, 59, 0.12)";
+        safeRoundRect(x, y + 3, w, h, h / 2);
+        ctx.fill();
+
+        ctx.fillStyle = bg;
+        safeRoundRect(x, y, w, h, h / 2);
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = border;
+        ctx.stroke();
+
+        ctx.fillStyle = fg;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(text, cx, cy + 1, Math.max(10, w - 16));
+        ctx.restore();
+      }
+
+      // 繪製淺冰藍製圖背景與對稱角標（已移除 header，右上角與左下角對稱美觀）
+      function drawBlueprintStage(W, H, pillsBottomY) {
+        ctx.save();
+        ctx.strokeStyle = "rgba(37, 99, 235, 0.08)";
+        ctx.lineWidth = 1;
+        const gridStep = 44;
+        for (let x = 0; x < W; x += gridStep) {
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, H);
+          ctx.stroke();
+        }
+        for (let y = 0; y < H; y += gridStep) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(W, y);
+          ctx.stroke();
+        }
+
+        // 對稱製圖 L 型角標（左下角與右上角避開膠囊列）
+        ctx.strokeStyle = "rgba(30, 58, 138, 0.2)";
+        ctx.lineWidth = 2;
+        const m = 18;
+        const topCornerY = Math.max(m, Math.min(H * 0.25, pillsBottomY + 12));
+
+        // 左下角
+        ctx.beginPath();
+        ctx.moveTo(m, H - m - 36);
+        ctx.lineTo(m, H - m);
+        ctx.lineTo(m + 72, H - m);
+        ctx.stroke();
+
+        // 右上角（與膠囊列保持安全距離且對稱）
+        ctx.beginPath();
+        ctx.moveTo(W - m - 72, topCornerY);
+        ctx.lineTo(W - m, topCornerY);
+        ctx.lineTo(W - m, topCornerY + 36);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 實體 1：左側 2.5D 暖白色前端瀏覽器視窗
+      function drawFrontendBrowser(bx, by, bw, bh, browserScreenState) {
+        ctx.save();
+        const depthX = Math.min(14, bw * 0.07);
+        const depthY = -Math.min(10, bh * 0.05);
+
+        // 地面投影
+        ctx.fillStyle = "rgba(30, 41, 59, 0.14)";
+        ctx.beginPath();
+        ctx.ellipse(bx + bw * 0.52, by + bh + 18, bw * 0.52, 16, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 2.5D 右側與頂部立體厚度殼
+        ctx.beginPath();
+        ctx.moveTo(bx + 14, by);
+        ctx.lineTo(bx + 14 + depthX, by + depthY);
+        ctx.lineTo(bx + bw + depthX, by + depthY);
+        ctx.lineTo(bx + bw + depthX, by + bh - 14 + depthY);
+        ctx.lineTo(bx + bw, by + bh - 14);
+        ctx.closePath();
+        ctx.fillStyle = "#cbd5e1";
+        ctx.fill();
+        ctx.lineWidth = 2.4;
+        ctx.strokeStyle = "#1e293b";
+        ctx.stroke();
+
+        // 主視窗外框（暖白色）
+        safeRoundRect(bx, by, bw, bh, 14);
+        ctx.fillStyle = "#fffdf9";
+        ctx.fill();
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = "#1e293b";
+        ctx.stroke();
+
+        // 頂部標題列
+        const barH = 34;
+        ctx.fillStyle = "#f1f5f9";
+        safeRoundRect(bx + 2, by + 2, bw - 4, barH, 12);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(bx, by + barH);
+        ctx.lineTo(bx + bw, by + barH);
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = "#1e293b";
+        ctx.stroke();
+
+        // 三色控制點
+        const dots = ["#f87171", "#fbbf24", "#34d399"];
+        dots.forEach((col, i) => {
+          ctx.beginPath();
+          ctx.arc(bx + 16 + i * 13, by + 17, 4.3, 0, Math.PI * 2);
+          ctx.fillStyle = col;
+          ctx.fill();
+          ctx.lineWidth = 1.3;
+          ctx.strokeStyle = "#1e293b";
+          ctx.stroke();
+        });
+
+        // 網址列（安全防溢出）
+        const urlX = bx + 56;
+        const urlY = by + 7;
+        const urlW = Math.max(40, bw - 66);
+        const urlH = 20;
+        safeRoundRect(urlX, urlY, urlW, urlH, 6);
+        ctx.fillStyle = "#ffffff";
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = "#94a3b8";
+        ctx.stroke();
+
+        const routeText = browserScreenState === "request_projects" || browserScreenState === "error_401"
+          ? "/api/projects"
+          : "/login";
+        drawFittedText(routeText, urlX + 7, urlY + urlH / 2 + 1, urlW - 14, "700", 14, "ui-monospace, Menlo, Consolas, sans-serif", "#334155", "left");
+
+        // 內部畫面區域
+        const innerX = bx + 12;
+        const innerY = by + barH + 12;
+        const innerW = bw - 24;
+        const innerH = bh - barH - 24;
+
+        safeRoundRect(innerX, innerY, innerW, innerH, 10);
+        ctx.fillStyle = "#f8fafc";
+        ctx.fill();
+        ctx.lineWidth = 1.8;
+        ctx.strokeStyle = "#cbd5e1";
+        ctx.stroke();
+
+        const cx = innerX + innerW / 2;
+        const fontUI = `-apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", sans-serif`;
+
+        if (browserScreenState === "login_ready" || browserScreenState === "sending_login") {
+          drawFittedText("系統登入", cx, innerY + innerH * 0.14, innerW - 16, "800", 16, fontUI, "#1e293b");
+
+          const fH = Math.max(20, Math.min(28, innerH * 0.17));
+          const fGap = innerH < 130 ? 4 : 7;
+          const fY1 = innerY + innerH * 0.25;
+          const fY2 = fY1 + fH + fGap;
+
+          safeRoundRect(innerX + 10, fY1, innerW - 20, fH, 6);
+          ctx.fillStyle = "#ffffff";
+          ctx.fill();
+          ctx.strokeStyle = "#94a3b8";
+          ctx.stroke();
+          drawFittedText("帳號：alex", innerX + 18, fY1 + fH / 2 + 1, innerW - 36, "700", 15, fontUI, "#475569", "left");
+
+          safeRoundRect(innerX + 10, fY2, innerW - 20, fH, 6);
+          ctx.fillStyle = "#ffffff";
+          ctx.fill();
+          ctx.stroke();
+          drawFittedText("密碼：••••••", innerX + 18, fY2 + fH / 2 + 1, innerW - 36, "700", 15, fontUI, "#475569", "left");
+
+          const btnH = Math.max(24, Math.min(34, innerH * 0.20));
+          const btnY = Math.max(fY2 + fH + fGap, innerY + innerH - btnH - 8);
+          safeRoundRect(innerX + 10, btnY, innerW - 20, btnH, 8);
+          ctx.fillStyle = browserScreenState === "sending_login" ? "#1d4ed8" : "#2563eb";
+          ctx.fill();
+          drawFittedText(browserScreenState === "sending_login" ? "傳送中..." : "送出登入", cx, btnY + btnH / 2 + 1, innerW - 28, "800", 15, fontUI, "#ffffff");
+
+        } else if (browserScreenState === "logged_in" || browserScreenState === "disconnected") {
+          const boxH = Math.max(30, innerH * 0.26);
+          safeRoundRect(innerX + 10, innerY + innerH * 0.12, innerW - 20, boxH, 8);
+          ctx.fillStyle = "#d1fae5";
+          ctx.fill();
+          ctx.strokeStyle = "#059669";
+          ctx.stroke();
+          drawFittedText("✓ 登入驗證成功", cx, innerY + innerH * 0.12 + boxH / 2 + 1, innerW - 28, "800", 15, fontUI, "#065f46");
+
+          drawFittedText("準備讀取專案列表...", cx, innerY + innerH * 0.56, innerW - 18, "700", 15, fontUI, "#475569");
+
+          const btnH = Math.max(26, innerH * 0.20);
+          const btnY = innerY + innerH - btnH - 10;
+          safeRoundRect(innerX + 10, btnY, innerW - 20, btnH, 8);
+          ctx.fillStyle = "#e2e8f0";
+          ctx.fill();
+          drawFittedText("查看我的專案", cx, btnY + btnH / 2 + 1, innerW - 28, "700", 15, fontUI, "#1e293b");
+
+        } else if (browserScreenState === "request_projects") {
+          drawFittedText("我的專案列表", cx, innerY + innerH * 0.20, innerW - 16, "800", 16, fontUI, "#1e293b");
+
+          const cardY = innerY + innerH * 0.36;
+          const cardH = innerH * 0.48;
+          safeRoundRect(innerX + 10, cardY, innerW - 20, cardH, 8);
+          ctx.fillStyle = "#eff6ff";
+          ctx.fill();
+          ctx.strokeStyle = "#93c5fd";
+          ctx.stroke();
+
+          drawFittedText("請求發送中...", cx, cardY + cardH * 0.36, innerW - 28, "700", 15, fontUI, "#1d4ed8");
+          drawFittedText("（封包空手出發）", cx, cardY + cardH * 0.70, innerW - 28, "700", 14, fontUI, "#64748b");
+
+        } else if (browserScreenState === "error_401") {
+          const boxH = Math.max(34, innerH * 0.28);
+          safeRoundRect(innerX + 10, innerY + innerH * 0.12, innerW - 20, boxH, 8);
+          ctx.fillStyle = "#fee2e2";
+          ctx.fill();
+          ctx.strokeStyle = "#dc2626";
+          ctx.stroke();
+          drawFittedText("⛔ 401 未授權", cx, innerY + innerH * 0.12 + boxH / 2 + 1, innerW - 28, "900", 16, fontUI, "#dc2626");
+
+          drawFittedText("伺服器：請問你是誰？", cx, innerY + innerH * 0.58, innerW - 18, "700", 15, fontUI, "#334155");
+          drawFittedText("請重新登入！", cx, innerY + innerH * 0.78, innerW - 18, "800", 15, fontUI, "#dc2626");
+        }
+
+        drawPillLabel(bx + bw / 2, by + bh + 34, "前端瀏覽器", "#ffffff", "#1e293b", "#1e293b", 15, bw + 16);
+        ctx.restore();
+      }
+
+      // 實體 2：右側 2.5D 深藍灰後端應用伺服器
+      function drawBackendServer(sx, sy, sw, sh, serverState) {
+        ctx.save();
+        const depthX = Math.min(16, sw * 0.08);
+        const depthY = -Math.min(12, sh * 0.06);
+
+        // 地面投影
+        ctx.fillStyle = "rgba(15, 23, 42, 0.18)";
+        ctx.beginPath();
+        ctx.ellipse(sx + sw * 0.54, sy + sh + 18, sw * 0.56, 16, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 2.5D 頂面與右側立體厚度殼
+        ctx.beginPath();
+        ctx.moveTo(sx + 12, sy);
+        ctx.lineTo(sx + 12 + depthX, sy + depthY);
+        ctx.lineTo(sx + sw + depthX, sy + depthY);
+        ctx.lineTo(sx + sw + depthX, sy + sh - 12 + depthY);
+        ctx.lineTo(sx + sw, sy + sh - 12);
+        ctx.closePath();
+        ctx.fillStyle = "#1e293b";
+        ctx.fill();
+        ctx.lineWidth = 2.4;
+        ctx.strokeStyle = "#0f172a";
+        ctx.stroke();
+
+        // 機櫃正面
+        safeRoundRect(sx, sy, sw, sh, 14);
+        ctx.fillStyle = "#334155";
+        ctx.fill();
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = "#0f172a";
+        ctx.stroke();
+
+        // 頂部狀態燈列
+        safeRoundRect(sx + 12, sy + 12, sw - 24, 28, 7);
+        ctx.fillStyle = "#1e293b";
+        ctx.fill();
+
+        const ledColor = serverState === "ok_200"
+          ? "#10b981"
+          : serverState === "reject_401"
+          ? "#ef4444"
+          : "#38bdf8";
+
+        ctx.beginPath();
+        ctx.arc(sx + 26, sy + 26, 5.2, 0, Math.PI * 2);
+        ctx.fillStyle = ledColor;
+        ctx.fill();
+
+        drawFittedText("API SERVER", sx + 40, sy + 27, sw - 60, "800", 15, "ui-monospace, Menlo, Consolas, sans-serif", "#e2e8f0", "left");
+
+        // 內部簡潔狀態視窗（不做內部電路解剖）
+        const panelX = sx + 12;
+        const panelY = sy + 48;
+        const panelW = sw - 24;
+        const panelH = sh - 62;
+
+        safeRoundRect(panelX, panelY, panelW, panelH, 10);
+        ctx.fillStyle = "#0f172a";
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = serverState === "reject_401"
+          ? "#ef4444"
+          : serverState === "ok_200"
+          ? "#10b981"
+          : "#475569";
+        ctx.stroke();
+
+        const cx = panelX + panelW / 2;
+        const fontUI = `-apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", sans-serif`;
+
+        drawFittedText("目前連線記憶", cx, panelY + panelH * 0.14, panelW - 14, "700", 15, fontUI, "#94a3b8");
+
+        const memY = panelY + panelH * 0.24;
+        const memH = Math.max(32, panelH * 0.26);
+        safeRoundRect(panelX + 10, memY, panelW - 20, memH, 8);
+        if (serverState === "ok_200") {
+          ctx.fillStyle = "rgba(16, 185, 129, 0.18)";
+          ctx.fill();
+          ctx.strokeStyle = "#10b981";
+          ctx.stroke();
+          drawFittedText("帳密核對通過", cx, memY + memH / 2 + 1, panelW - 30, "800", 15, fontUI, "#6ee7b7");
+        } else if (serverState === "amnesia" || serverState === "new_guest" || serverState === "reject_401") {
+          ctx.fillStyle = "rgba(245, 158, 11, 0.16)";
+          ctx.fill();
+          ctx.strokeStyle = "#f59e0b";
+          ctx.stroke();
+          drawFittedText("空白（已忘記上一位）", cx, memY + memH / 2 + 1, panelW - 30, "800", 15, fontUI, "#fcd34d");
+        } else {
+          ctx.fillStyle = "#1e293b";
+          ctx.fill();
+          ctx.strokeStyle = "#334155";
+          ctx.stroke();
+          drawFittedText("無連線紀錄", cx, memY + memH / 2 + 1, panelW - 30, "700", 15, fontUI, "#64748b");
+        }
+
+        // 下半部：門口狀態印章出口
+        const stampBoxY = memY + memH + 10;
+        const stampBoxH = Math.max(36, panelY + panelH - stampBoxY - 10);
+        safeRoundRect(panelX + 10, stampBoxY, panelW - 20, stampBoxH, 8);
+        ctx.fillStyle = "#1e293b";
+        ctx.fill();
+
+        const stampCY = stampBoxY + stampBoxH / 2;
+        if (serverState === "ok_200") {
+          safeRoundRect(panelX + 16, stampCY - 17, panelW - 32, 34, 8);
+          ctx.fillStyle = "#059669";
+          ctx.fill();
+          drawFittedText("200 OK", cx, stampCY + 1, panelW - 42, "900", 16, "ui-monospace, Menlo, Consolas, sans-serif", "#ffffff");
+        } else if (serverState === "reject_401") {
+          safeRoundRect(panelX + 16, stampCY - 17, panelW - 32, 34, 8);
+          ctx.fillStyle = "#dc2626";
+          ctx.fill();
+          drawFittedText("401 Unauthorized", cx, stampCY + 1, panelW - 40, "900", 15, "ui-monospace, Menlo, Consolas, sans-serif", "#ffffff");
+        } else {
+          drawFittedText("門口驗證閘門待機", cx, stampCY + 1, panelW - 32, "700", 15, fontUI, "#64748b");
+        }
+
+        drawPillLabel(sx + sw / 2, sy + sh + 34, "後端應用伺服器", "#ffffff", "#1e293b", "#1e293b", 15, sw + 16);
+        ctx.restore();
+      }
+
+      // 繪製輕量 2.5D 封包物件（動態測寬防溢出）
+      function drawPacket(px, py, label, subTag, variant, maxAllowedW = 210) {
+        ctx.save();
+        const fontMono = "ui-monospace, Menlo, Consolas, sans-serif";
+        const fontUI = `-apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", sans-serif`;
+
+        ctx.font = `900 15px ${fontMono}`;
+        const labelW = ctx.measureText(label).width;
+        ctx.font = `800 14px ${fontUI}`;
+        const subW = subTag ? ctx.measureText(subTag).width : 0;
+
+        const desiredW = Math.max(labelW + 30, subW + 36, 152);
+        const w = Math.min(Math.max(126, maxAllowedW), desiredW);
+        const h = subTag ? 54 : 38;
+        const x = px - w / 2;
+        const y = py - h / 2;
+
+        let bg = "#2563eb";
+        let border = "#1e293b";
+        let subBg = "#dbeafe";
+        let subFg = "#1e40af";
+
+        if (variant === "ok") {
+          bg = "#059669";
+          subBg = "#d1fae5";
+          subFg = "#065f46";
+        } else if (variant === "empty") {
+          bg = "#475569";
+          subBg = "#fef3c7";
+          subFg = "#92400e";
+        } else if (variant === "error") {
+          bg = "#dc2626";
+          subBg = "#fee2e2";
+          subFg = "#991b1b";
+        }
+
+        // 投影
+        ctx.fillStyle = "rgba(15, 23, 42, 0.18)";
+        safeRoundRect(x + 4, y + 6, w, h, 10);
+        ctx.fill();
+
+        // 封包本體
+        ctx.fillStyle = bg;
+        safeRoundRect(x, y, w, h, 10);
+        ctx.fill();
+        ctx.lineWidth = 2.4;
+        ctx.strokeStyle = border;
+        ctx.stroke();
+
+        drawFittedText(label, px, subTag ? y + 17 : py + 1, w - 16, "900", 15, fontMono, "#ffffff");
+
+        if (subTag) {
+          safeRoundRect(x + 8, y + 29, w - 16, 20, 6);
+          ctx.fillStyle = subBg;
+          ctx.fill();
+          drawFittedText(subTag, px, y + 39, w - 24, "800", 14, fontUI, subFg);
+        }
+
+        ctx.restore();
+      }
+
+      // 繪製門口紅色蓋章衝擊效果（第 5 幕：401 Unauthorized，自動避讓邊界）
+      function drawDoorwayStamp401(doorX, doorY, progress, stageW, minX) {
+        if (progress <= 0) return;
+        ctx.save();
+        const scale = prefersReducedMotion ? 1 : (1 + Math.max(0, (1 - progress) * 0.42));
+        const w = Math.min(186, Math.max(150, stageW * 0.24));
+        const h = 44;
+
+        // 動態約束 X 座標避免超出左邊界或右邊界
+        const clampedX = Math.max(minX + w / 2 + 6, Math.min(stageW - w / 2 - 12, doorX));
+
+        ctx.translate(clampedX, doorY);
+        ctx.scale(scale, scale);
+
+        ctx.fillStyle = "rgba(220, 38, 38, 0.22)";
+        safeRoundRect(-w / 2 - 6, -h / 2 - 6, w + 12, h + 12, 14);
+        ctx.fill();
+
+        ctx.fillStyle = "#dc2626";
+        safeRoundRect(-w / 2, -h / 2, w, h, 10);
+        ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = "#ffffff";
+        ctx.stroke();
+
+        drawFittedText("⛔ 401 Unauthorized", 0, 1, w - 18, "900", 15, "ui-monospace, Menlo, Consolas, sans-serif", "#ffffff");
+        ctx.restore();
+      }
+
+      // ==========================================
+      // 4. 主渲染迴圈
+      // ==========================================
+      function render(now) {
+        const dt = Math.min(0.05, Math.max(0, (now - lastFrameTime) / 1000));
+        lastFrameTime = now;
+        clockTime = now;
+
+        const step = STEPS[currentStep];
+        const animSpeed = 0.8;
+        if (animProgress < 1) {
+          animProgress = Math.min(1, animProgress + dt * animSpeed);
+        } else if (isAutoPlaying) {
+          autoHoldTimer += dt;
+          if (autoHoldTimer >= step.duration) {
+            if (currentStep < STEPS.length - 1) {
+              applyStep(currentStep + 1, true);
+            } else {
+              stopAutoPlay();
+            }
+          }
+        }
+
+        const rect = stageContainer.getBoundingClientRect();
+        const W = Math.max(100, rect.width);
+        const H = Math.max(100, rect.height);
+
+        const pillsRect = stagePills.getBoundingClientRect();
+        const pillsBottomY = Math.max(54, pillsRect.bottom - rect.top);
+
+        ctx.clearRect(0, 0, W, H);
+        drawBlueprintStage(W, H, pillsBottomY);
+
+        // 預留頂部膠囊高度與底部實體標籤安全空間
+        const topSafe = pillsBottomY + 24;
+        const bottomSafe = 58;
+        const usableH = Math.max(160, H - topSafe - bottomSafe);
+        const centerY = topSafe + usableH * 0.5;
+
+        // 兩大實體響應式尺寸與位置
+        const browserW = Math.min(220, Math.max(146, W * 0.235));
+        const browserH = Math.min(224, Math.max(182, usableH * 0.72));
+        const browserX = Math.max(18, W * 0.06);
+        const browserY = centerY - browserH / 2;
+
+        const serverW = Math.min(230, Math.max(152, W * 0.245));
+        const serverH = Math.min(234, Math.max(190, usableH * 0.75));
+        const serverX = Math.min(W - serverW - 18, W * 0.94 - serverW);
+        const serverY = centerY - serverH / 2;
+
+        // 傳輸軌道起訖點與動態走廊淨空
+        const trackStartX = browserX + browserW + 14;
+        const trackEndX = serverX - 14;
+        const trackSpan = Math.max(60, trackEndX - trackStartX);
+        const trackMidX = (trackStartX + trackEndX) / 2;
+        const trackTopY = centerY - Math.min(24, usableH * 0.08);
+        const trackBotY = centerY + Math.min(24, usableH * 0.08);
+        const maxPacketW = Math.max(132, Math.min(210, trackSpan - 24));
+
+        // 決定兩大實體狀態
+        let browserState = "login_ready";
+        let serverState = "idle";
+
+        if (step.scene === "login_success") {
+          browserState = animProgress < 0.55 ? "sending_login" : "logged_in";
+          serverState = animProgress >= 0.42 ? "ok_200" : "idle";
+        } else if (step.scene === "cut_beam") {
+          browserState = "disconnected";
+          serverState = animProgress >= 0.35 ? "amnesia" : "ok_200";
+        } else if (step.scene === "second_request_empty") {
+          browserState = "request_projects";
+          serverState = "new_guest";
+        } else if (step.scene === "reject_401") {
+          browserState = animProgress >= 0.65 ? "error_401" : "request_projects";
+          serverState = animProgress >= 0.35 ? "reject_401" : "new_guest";
+        }
+
+        drawFrontendBrowser(browserX, browserY, browserW, browserH, browserState);
+        drawBackendServer(serverX, serverY, serverW, serverH, serverState);
+
+        // 繪製各幕傳輸軌道與動態事件
+        if (step.scene === "idle") {
+          const beamY = (trackTopY + trackBotY) / 2;
+          ctx.save();
+          ctx.setLineDash([6, 8]);
+          ctx.strokeStyle = "rgba(100, 116, 139, 0.28)";
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(trackStartX, beamY);
+          ctx.lineTo(trackEndX, beamY);
+          ctx.stroke();
+          ctx.restore();
+
+          drawPillLabel(trackMidX, beamY, trackSpan < 160 ? "尚未連線" : "尚未連線（點擊下一步開始登入）", "#ffffff", "#475569", "#94a3b8", 15, trackSpan + 20);
+        }
+
+        if (step.scene === "login_success") {
+          const beamY = (trackTopY + trackBotY) / 2;
+          ctx.save();
+          ctx.strokeStyle = "rgba(37, 99, 235, 0.22)";
+          ctx.lineWidth = 14;
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(trackStartX, beamY);
+          ctx.lineTo(trackEndX, beamY);
+          ctx.stroke();
+
+          ctx.strokeStyle = "#2563eb";
+          ctx.lineWidth = 4.5;
+          ctx.beginPath();
+          ctx.moveTo(trackStartX, beamY);
+          ctx.lineTo(trackEndX, beamY);
+          ctx.stroke();
+          ctx.restore();
+
+          drawPillLabel(trackMidX, beamY - 56, "連線 #1（接通中）", "#dbeafe", "#1e40af", "#2563eb", 15, trackSpan + 20);
+
+          const travelPad = Math.min(48, trackSpan * 0.2);
+          const travelDist = Math.max(0, trackSpan - travelPad * 2);
+
+          if (animProgress < 0.5) {
+            const p = animProgress / 0.5;
+            const ease = 1 - Math.pow(1 - p, 2.2);
+            const px = trackStartX + travelPad + travelDist * ease;
+            drawPacket(px, beamY, "POST /login", "攜帶帳號密碼", "request", maxPacketW);
+          } else {
+            const p = (animProgress - 0.5) / 0.5;
+            const ease = 1 - Math.pow(1 - p, 2.2);
+            const px = (trackEndX - travelPad) - travelDist * ease;
+            drawPacket(px, beamY, "200 OK", "驗證成功", "ok", maxPacketW);
+          }
+        }
+
+        if (step.scene === "cut_beam") {
+          const beamY = (trackTopY + trackBotY) / 2;
+          const cutProgress = Math.min(1, animProgress * 1.45);
+          const easeCut = 1 - Math.pow(1 - cutProgress, 3);
+          const gapHalf = Math.min(trackSpan * 0.28, 10 + easeCut * 34);
+
+          ctx.save();
+          const glowAlpha = Math.max(0.18, 1 - easeCut * 0.82);
+          ctx.lineWidth = 4.5;
+          ctx.lineCap = "round";
+          ctx.strokeStyle = `rgba(100, 116, 139, ${0.45 + glowAlpha * 0.45})`;
+
+          ctx.beginPath();
+          ctx.moveTo(trackStartX, beamY);
+          ctx.lineTo(trackMidX - gapHalf, beamY);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(trackMidX + gapHalf, beamY);
+          ctx.lineTo(trackEndX, beamY);
+          ctx.stroke();
+
+          // 斷裂處電弧／火花放射線（尊重減少動態偏好）
+          if (!prefersReducedMotion) {
+            const sparkAlpha = Math.max(0, 1 - Math.abs(animProgress - 0.35) * 1.6);
+            if (sparkAlpha > 0.05) {
+              ctx.strokeStyle = `rgba(245, 158, 11, ${sparkAlpha})`;
+              ctx.lineWidth = 3;
+              [
+                [-14, -22, -26, -38],
+                [14, -22, 26, -38],
+                [-14, 22, -26, 38],
+                [14, 22, 26, 38]
+              ].forEach(([x1, y1, x2, y2]) => {
+                ctx.beginPath();
+                ctx.moveTo(trackMidX + x1, beamY + y1);
+                ctx.lineTo(trackMidX + x2, beamY + y2);
+                ctx.stroke();
+              });
+            }
+          }
+
+          // 中央「✕」斷開圓標
+          ctx.beginPath();
+          ctx.arc(trackMidX, beamY, 20, 0, Math.PI * 2);
+          ctx.fillStyle = "#fef3c7";
+          ctx.fill();
+          ctx.lineWidth = 2.6;
+          ctx.strokeStyle = "#d97706";
+          ctx.stroke();
+
+          ctx.strokeStyle = "#dc2626";
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.moveTo(trackMidX - 7, beamY - 7);
+          ctx.lineTo(trackMidX + 7, beamY + 7);
+          ctx.moveTo(trackMidX + 7, beamY - 7);
+          ctx.lineTo(trackMidX - 7, beamY + 7);
+          ctx.stroke();
+          ctx.restore();
+
+          drawPillLabel(trackMidX, beamY - 54, "✂️ 喀嚓！連線立即切斷熄滅", "#fef3c7", "#92400e", "#d97706", 15, trackSpan + 36);
+          drawPillLabel(trackMidX, beamY + 52, "請求結束即掛斷，伺服器不保留記憶", "#ffffff", "#475569", "#94a3b8", 15, trackSpan + 36);
+        }
+
+        if (step.scene === "second_request_empty") {
+          const oldY = trackTopY - 12;
+          const newY = trackBotY + 12;
+
+          ctx.save();
+          ctx.strokeStyle = "rgba(148, 163, 184, 0.45)";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(trackStartX, oldY);
+          ctx.lineTo(trackMidX - 24, oldY);
+          ctx.moveTo(trackMidX + 24, oldY);
+          ctx.lineTo(trackEndX, oldY);
+          ctx.stroke();
+          ctx.restore();
+
+          drawPillLabel(trackMidX, oldY - 22, "連線 #1（已切斷失效）", "#f1f5f9", "#64748b", "#cbd5e1", 15, trackSpan + 24);
+
+          const lineGrow = prefersReducedMotion ? 1 : Math.min(1, animProgress * 1.6);
+          const curEndX = trackStartX + trackSpan * lineGrow;
+
+          ctx.save();
+          ctx.setLineDash([10, 8]);
+          ctx.lineDashOffset = prefersReducedMotion ? 0 : -clockTime * 0.03;
+          ctx.strokeStyle = "#0891b2";
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(trackStartX, newY);
+          ctx.lineTo(curEndX, newY);
+          ctx.stroke();
+          ctx.restore();
+
+          drawPillLabel(trackMidX, newY + 54, "全新虛線連線 #2（未帶任何身分憑證）", "#ecfeff", "#0e7490", "#0891b2", 15, trackSpan + 36);
+
+          const ease = 1 - Math.pow(1 - animProgress, 2.2);
+          const travelPad = Math.min(54, trackSpan * 0.22);
+          const px = trackStartX + travelPad + Math.max(0, trackSpan - travelPad * 2) * ease;
+          drawPacket(px, newY, "GET /api/projects", "空手出發（無憑證）", "empty", maxPacketW);
+        }
+
+        if (step.scene === "reject_401") {
+          const beamY = (trackTopY + trackBotY) / 2 + 6;
+
+          ctx.save();
+          ctx.setLineDash([10, 8]);
+          ctx.strokeStyle = "#dc2626";
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(trackStartX, beamY);
+          ctx.lineTo(trackEndX, beamY);
+          ctx.stroke();
+          ctx.restore();
+
+          const travelPad = Math.min(58, trackSpan * 0.22);
+          if (animProgress < 0.35) {
+            const p = animProgress / 0.35;
+            const px = trackMidX + ((trackEndX - travelPad) - trackMidX) * p;
+            drawPacket(px, beamY, "GET /api/projects", "空手出發（無憑證）", "empty", maxPacketW);
+          } else {
+            const p = (animProgress - 0.35) / 0.65;
+            const ease = 1 - Math.pow(1 - p, 2.2);
+            const px = (trackEndX - travelPad) - Math.max(0, trackSpan - travelPad * 2) * ease;
+            drawPacket(px, beamY, "401 Unauthorized", "不認識你，直接退回", "error", maxPacketW);
+
+            drawDoorwayStamp401(serverX - 10, beamY - 58, Math.min(1, p * 2.2), W, browserX + browserW + 10);
+          }
+        }
+
+        requestAnimationFrame(render);
+      }
+
+      // 啟動
+      applyStep(0, false);
+      requestAnimationFrame(render);
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", initApp);
+    } else {
+      initApp();
+    }
+  })();
+</script>

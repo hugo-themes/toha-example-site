@@ -1,0 +1,64 @@
+# section information
+section:
+  name: 技能
+  id: skills
+  enable: true
+  weight: 2
+  showOnNavbar: true
+  template: sections/skills.html
+  # Can optionally hide the title in sections
+  # hideTitle: true
+
+# Your Skills.
+# Give a summary of you each skill in the summary section.
+skills:
+- name: Go 後端開發
+  logo: "/images/sections/skills/go.png"
+  summary: "熟悉 Go 與 Gin 框架，具備 RESTful API 開發經驗，並能運用 Goroutine 與 Channel 建構高效能的並行服務。"
+  url: "https://golang.org/"
+
+- name: PostgreSQL
+  logo: ""
+  summary: "具備關聯式資料庫架構、資料表設計與索引規劃經驗，能搭配後端實作高併發交易控制與查詢調校，並負責資料庫備份還原與日常維運。"
+
+- name: AWS雲端架構
+  logo: "/images/sections/skills/aws-logo.png"
+  summary: "熟悉 AWS 核心雲端服務，具備運算、網路、儲存與 AI 應用部署經驗，能設計可擴展的雲端系統架構。"
+  url: "https://aws.amazon.com/"
+
+- name: Azure雲端架構
+  logo: "/images/sections/skills/Microsoft_Azure.png"
+  summary: "熟悉 Microsoft Azure 基礎雲端服務，包含虛擬機器、儲存體帳戶與虛擬網路設定，能配置雲端環境並部署網頁與資料應用。"
+
+- name: Docker
+  logo: "/images/sections/skills/docker.svg"
+  summary: "擅長將微服務容器化、編排多容器服務，並將應用部署至地端伺服器或雲端平台（例如：AWS ECS）。"
+  url: "https://www.docker.com/"
+
+- name: 統計分析
+  logo: "/images/sections/skills/statistical-logo.jpg"
+  summary: "具備假設檢定、迴歸建模與因果推論經驗，擅長處理表格與生醫領域資料，並能運用 Python 與 R 進行探索性資料分析與統計驗證。"
+
+- name: Linux
+  logo: "/images/sections/skills/linux.png"
+  summary: "具備 Ubuntu Linux 伺服器維運經驗，能管理後端與 GPU 運算環境，並熟悉 Shell Script 撰寫、服務設定與網路問題排查。"
+
+- name: Git
+  logo: "/images/sections/skills/git.png"
+  summary: "熟悉 Git 版本控制、分支管理流程與團隊程式碼審查，具備 GitHub 與 GitLab 協作開發及自動化測試部署整合經驗。"
+  url: "https://git-scm.com/"
+
+- name: Python
+  logo: "/images/sections/skills/python-logo.jpg"
+  summary: "擅長使用 Python 開發後端 API、資料處理管線與 AI 應用流程，熟悉 FastAPI、gRPC、PyTorch、Pandas 及 Playwright 自動化網頁擷取。"
+
+- name: 系統設計
+  summary: "能規劃模組化微服務與事件驅動架構，熟悉 REST、gRPC 與 MQTT 通訊協定，並具備整合快取（Redis）、物件儲存（MinIO）與非同步任務佇列的經驗。"
+
+- name: n8n
+  logo: "/images/sections/skills/n8n-logo.png"
+  summary: "熟悉透過 n8n 建置自動化工作流程與 Webhook 串接，能整合通訊軟體 API（如 LINE）、通知服務與大型語言模型（LLM）流程以減少重複性作業。"
+
+- name: Google Looker Studio
+  logo: "/images/sections/skills/ic_data_studio.png"
+  summary: "能串接 SQL 資料庫與試算表資料來源，建立互動式資料儀表板、追蹤營運指標並自動化視覺化報表。"

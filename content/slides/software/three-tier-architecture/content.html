@@ -1,0 +1,2683 @@
+<style>
+  #app {
+    --bg-top: #eaf3ff;
+    --bg-bottom: #d8e9ff;
+    --navy: #1e293b;
+    --navy-soft: #334155;
+    --slate: #475569;
+    --border: #cbd5e1;
+
+    --get-blue: #2563eb;
+    --get-blue-bg: #dbeafe;
+    --post-amber: #d97706;
+    --post-amber-bg: #fef3c7;
+    --sql-read: #0891b2;
+    --sql-write: #c2410c;
+    --ok-green: #059669;
+    --ok-green-bg: #d1fae5;
+    --err-400: #c2410c;
+    --err-400-bg: #ffedd5;
+    --err-500: #dc2626;
+    --err-500-bg: #fee2e2;
+
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", sans-serif;
+    color: var(--navy);
+    background: linear-gradient(145deg, var(--bg-top) 0%, var(--bg-bottom) 100%);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :where(#app, #app *, #app *::before, #app *::after) {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  .slide-body-sandbox #app {
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+  }
+
+  body > #app {
+    height: 100dvh;
+  }
+
+  #app:fullscreen,
+  #app:-webkit-full-screen {
+    width: 100vw !important;
+    height: 100dvh !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+
+  /* 簡潔頂部標題列（左側課程膠囊與主標題，右側全螢幕按鈕） */
+  #app header.topbar {
+    min-height: 50px;
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(8px);
+    border-bottom: 2px solid var(--border);
+    padding: 6px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    z-index: 20;
+    flex-shrink: 0;
+  }
+
+  #app .fullscreen-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    border: 1.5px solid var(--border);
+    background: #f8fafc;
+    color: var(--navy);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+  }
+
+  #app .fullscreen-btn:hover {
+    background: #e2e8f0;
+    border-color: #94a3b8;
+  }
+
+  #app .fullscreen-btn:active {
+    transform: scale(0.96);
+  }
+
+  #app .fullscreen-btn svg {
+    width: 18px;
+    height: 18px;
+    display: block;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .brand-badge {
+    background: var(--navy);
+    color: #ffffff;
+    font-size: 15px;
+    font-weight: 800;
+    padding: 4px 12px;
+    border-radius: 999px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .brand-title {
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--navy);
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* 主工作區：桌機左側彈性舞台 + 右側教學側欄 */
+  #app main.workspace {
+    flex: 1;
+    display: flex;
+    min-height: 0;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  #app .stage-panel {
+    flex: 1;
+    position: relative;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  canvas#world-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* 舞台頂部步驟膠囊列 */
+  #lesson-pills {
+    position: absolute;
+    top: 12px;
+    left: 16px;
+    right: 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px;
+    pointer-events: none;
+    z-index: 15;
+  }
+
+  .step-pill {
+    pointer-events: auto;
+    background: rgba(255, 255, 255, 0.95);
+    border: 2px solid #94a3b8;
+    color: var(--navy);
+    font-size: 15px;
+    font-weight: 700;
+    padding: 5px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    box-shadow: 0 2px 5px rgba(30, 41, 59, 0.08);
+    transition: transform 0.14s ease, background 0.14s ease, border-color 0.14s ease;
+  }
+
+  .step-pill:hover {
+    border-color: var(--navy);
+    transform: translateY(-1px);
+  }
+
+  .step-pill.active-get {
+    background: var(--get-blue);
+    border-color: var(--navy);
+    color: #ffffff;
+    box-shadow: 0 2px 0 var(--navy);
+  }
+
+  .step-pill.active-post {
+    background: var(--post-amber);
+    border-color: var(--navy);
+    color: #ffffff;
+    box-shadow: 0 2px 0 var(--navy);
+  }
+
+  .step-pill.active-ok {
+    background: var(--ok-green);
+    border-color: var(--navy);
+    color: #ffffff;
+    box-shadow: 0 2px 0 var(--navy);
+  }
+
+  .step-pill.active-400 {
+    background: var(--err-400);
+    border-color: var(--navy);
+    color: #ffffff;
+    box-shadow: 0 2px 0 var(--navy);
+  }
+
+  .step-pill.active-500 {
+    background: var(--err-500);
+    border-color: var(--navy);
+    color: #ffffff;
+    box-shadow: 0 2px 0 var(--navy);
+  }
+
+  /* 舞台左下角漂浮毛玻璃模式切換膠囊列 */
+  #floating-mode-dock {
+    position: absolute;
+    left: 16px;
+    bottom: 16px;
+    z-index: 25;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 2px solid var(--border);
+    box-shadow: 0 10px 26px rgba(30, 41, 59, 0.14), 0 2px 6px rgba(30, 41, 59, 0.08);
+  }
+
+  .mode-btn {
+    border: none;
+    background: transparent;
+    color: var(--navy-soft);
+    font-size: 15px;
+    font-weight: 800;
+    padding: 7px 15px;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+  }
+
+  .mode-btn:hover {
+    color: var(--navy);
+    background: rgba(226, 232, 240, 0.72);
+  }
+
+  .mode-btn.active {
+    background: var(--navy);
+    color: #ffffff;
+    box-shadow: 0 2px 6px rgba(30, 41, 59, 0.25);
+  }
+
+  .mode-btn:focus-visible,
+  .step-pill:focus-visible,
+  .nav-btn:focus-visible,
+  .exp-opt:focus-visible,
+  .detail-btn:focus-visible,
+  .popover-close:focus-visible,
+  .fullscreen-btn:focus-visible {
+    outline: 3px solid var(--get-blue);
+    outline-offset: 2px;
+  }
+
+  /* 懸停提示膠囊 */
+  .hover-tooltip {
+    position: absolute;
+    pointer-events: none;
+    background: var(--navy);
+    color: #ffffff;
+    font-size: 15px;
+    font-weight: 700;
+    padding: 6px 13px;
+    border-radius: 999px;
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.25);
+    white-space: nowrap;
+    z-index: 28;
+    opacity: 0;
+    transform: translate(-50%, -120%);
+    transition: opacity 0.14s ease;
+  }
+
+  .hover-tooltip.visible {
+    opacity: 1;
+  }
+
+  /* 右側自適應寬度教學解說側欄 */
+  #app aside.sidebar {
+    width: clamp(295px, 25vw, 356px);
+    min-width: 295px;
+    max-width: 360px;
+    background: #ffffff;
+    border-left: 2px solid var(--border);
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 0;
+    position: relative;
+    z-index: 15;
+  }
+
+  #app .sidebar-scroll {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 0;
+    overflow-y: auto;
+    padding-right: 2px;
+  }
+
+  .step-head {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid #f1f5f9;
+  }
+
+  .step-badge {
+    align-self: flex-start;
+    font-size: 15px;
+    font-weight: 800;
+    padding: 3px 11px;
+    border-radius: 999px;
+    border: 1.5px solid #93c5fd;
+    background: var(--get-blue-bg);
+    color: var(--get-blue);
+  }
+
+  .step-badge.post {
+    background: var(--post-amber-bg);
+    color: #b45309;
+    border-color: #fcd34d;
+  }
+
+  .step-badge.ok {
+    background: var(--ok-green-bg);
+    color: var(--ok-green);
+    border-color: #6ee7b7;
+  }
+
+  .step-badge.err400 {
+    background: var(--err-400-bg);
+    color: var(--err-400);
+    border-color: #fdba74;
+  }
+
+  .step-badge.err500 {
+    background: var(--err-500-bg);
+    color: var(--err-500);
+    border-color: #fca5a5;
+  }
+
+  .step-title {
+    font-size: 18px;
+    font-weight: 800;
+    line-height: 1.32;
+    color: var(--navy);
+  }
+
+  /* 雙指標卡：前端顯示 vs 資料庫實際 */
+  .compare-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .compare-card {
+    background: #f8fafc;
+    border: 2px solid #cbd5e1;
+    border-radius: 12px;
+    padding: 8px 10px;
+    transition: border-color 0.2s ease, background 0.2s ease;
+  }
+
+  .compare-card.diff-highlight {
+    border-color: var(--post-amber);
+    background: #fffbeb;
+  }
+
+  .compare-card.ok-highlight {
+    border-color: var(--ok-green);
+    background: #ecfdf5;
+  }
+
+  .compare-card.err400-highlight {
+    border-color: var(--err-400);
+    background: #fff7ed;
+  }
+
+  .compare-card.err500-highlight {
+    border-color: var(--err-500);
+    background: #fef2f2;
+  }
+
+  .compare-label {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--slate);
+    margin-bottom: 2px;
+  }
+
+  .compare-value {
+    font-size: 20px;
+    font-weight: 900;
+    color: var(--navy);
+    line-height: 1.2;
+  }
+
+  .compare-sub {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--navy-soft);
+    margin-top: 2px;
+  }
+
+  .diff-banner {
+    background: #fffbeb;
+    border: 1.5px solid #f59e0b;
+    color: #92400e;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.38;
+    padding: 7px 10px;
+    border-radius: 10px;
+  }
+
+  /* 失敗對照實驗條件按鈕 */
+  .exp-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .exp-opt {
+    width: 100%;
+    text-align: left;
+    background: #f8fafc;
+    border: 2px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 7px 11px;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--navy);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    transition: background 0.15s ease, border-color 0.15s ease;
+  }
+
+  .exp-opt:hover {
+    background: #f1f5f9;
+    border-color: #94a3b8;
+  }
+
+  .exp-opt.selected-ok {
+    background: var(--ok-green-bg);
+    border-color: var(--ok-green);
+    color: #065f46;
+  }
+
+  .exp-opt.selected-400 {
+    background: var(--err-400-bg);
+    border-color: var(--err-400);
+    color: #9a3412;
+  }
+
+  .exp-opt.selected-500 {
+    background: var(--err-500-bg);
+    border-color: var(--err-500);
+    color: #991b1b;
+  }
+
+  /* 精簡條列式解說區 */
+  .explain-box {
+    background: #f8fafc;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  .explain-group h3 {
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--navy);
+    margin-bottom: 4px;
+  }
+
+  .explain-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .explain-list li {
+    font-size: 15px;
+    line-height: 1.44;
+    color: var(--navy-soft);
+    padding-left: 14px;
+    position: relative;
+  }
+
+  .explain-list li::before {
+    content: "•";
+    position: absolute;
+    left: 2px;
+    font-weight: 900;
+    color: var(--get-blue);
+  }
+
+  /* 底部固定操作區 + 向上浮動程式碼細節覆蓋層 */
+  .sidebar-footer {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-top: 8px;
+    border-top: 2px solid #f1f5f9;
+    position: relative;
+    flex-shrink: 0;
+  }
+
+  .detail-btn {
+    width: 100%;
+    background: #f1f5f9;
+    border: 1.5px solid #94a3b8;
+    color: var(--navy);
+    font-size: 15px;
+    font-weight: 700;
+    padding: 7px 11px;
+    border-radius: 10px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .detail-btn:hover {
+    background: #e2e8f0;
+  }
+
+  .code-popover {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 0;
+    right: 0;
+    background: #0f172a;
+    color: #f8fafc;
+    border: 2px solid #334155;
+    border-radius: 14px;
+    padding: 12px;
+    box-shadow: 0 14px 30px rgba(15, 23, 42, 0.38);
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+    z-index: 30;
+    max-height: 46dvh;
+  }
+
+  .code-popover.open {
+    display: flex;
+  }
+
+  .popover-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 15px;
+    font-weight: 800;
+    color: #93c5fd;
+  }
+
+  .popover-close {
+    background: #1e293b;
+    border: 1px solid #475569;
+    color: #ffffff;
+    font-size: 15px;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+
+  .code-pre {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 15px;
+    line-height: 1.45;
+    background: #1e293b;
+    color: #e2e8f0;
+    padding: 10px;
+    border-radius: 8px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .nav-bar {
+    display: grid;
+    grid-template-columns: 1fr auto 1.25fr;
+    gap: 7px;
+  }
+
+  .nav-btn {
+    border: 2px solid var(--navy);
+    background: #ffffff;
+    color: var(--navy);
+    font-size: 15px;
+    font-weight: 800;
+    padding: 8px 9px;
+    border-radius: 10px;
+    cursor: pointer;
+    box-shadow: 0 2px 0 var(--navy);
+    white-space: nowrap;
+  }
+
+  .nav-btn.primary {
+    background: var(--get-blue);
+    color: #ffffff;
+  }
+
+  .nav-btn:hover:not(:disabled) {
+    filter: brightness(0.96);
+  }
+
+  .nav-btn:active:not(:disabled) {
+    transform: translateY(1px);
+    box-shadow: none;
+  }
+
+  .nav-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+
+  #app .hidden {
+    display: none !important;
+  }
+
+  /* 鑲嵌於講義頁面或較矮視窗時自動精實間距，確保不截斷且不需往下捲動 */
+  #app.is-compact header.topbar {
+    min-height: 44px;
+    padding: 4px 14px;
+  }
+  #app.is-compact .brand-badge {
+    font-size: 13.5px;
+    padding: 3px 10px;
+  }
+  #app.is-compact .brand-title {
+    font-size: 16px;
+  }
+  #app.is-compact .fullscreen-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+  }
+  #app.is-compact .fullscreen-btn svg {
+    width: 16px;
+    height: 16px;
+  }
+  #app.is-compact .step-pill {
+    font-size: 13.5px;
+    padding: 4px 10px;
+  }
+  #app.is-compact #floating-mode-dock {
+    left: 12px;
+    bottom: 10px;
+    padding: 4px;
+  }
+  #app.is-compact .mode-btn {
+    font-size: 13.5px;
+    padding: 5px 12px;
+  }
+  #app.is-compact aside.sidebar {
+    padding: 10px 12px;
+    gap: 6px;
+  }
+  #app.is-compact .sidebar-scroll {
+    gap: 6px;
+  }
+  #app.is-compact .step-head {
+    padding-bottom: 5px;
+    gap: 3px;
+  }
+  #app.is-compact .step-badge {
+    font-size: 13px;
+    padding: 2px 9px;
+  }
+  #app.is-compact .step-title {
+    font-size: 16px;
+  }
+  #app.is-compact .compare-card {
+    padding: 6px 8px;
+  }
+  #app.is-compact .compare-label,
+  #app.is-compact .compare-sub {
+    font-size: 13px;
+  }
+  #app.is-compact .compare-value {
+    font-size: 18px;
+  }
+  #app.is-compact .diff-banner {
+    font-size: 13px;
+    padding: 5px 8px;
+  }
+  #app.is-compact .exp-group {
+    gap: 4px;
+  }
+  #app.is-compact .exp-opt {
+    padding: 5px 9px;
+    font-size: 13.5px;
+  }
+  #app.is-compact .explain-box {
+    padding: 8px 10px;
+    gap: 6px;
+  }
+  #app.is-compact .explain-group h3 {
+    font-size: 13.5px;
+    margin-bottom: 2px;
+  }
+  #app.is-compact .explain-list {
+    gap: 3px;
+  }
+  #app.is-compact .explain-list li {
+    font-size: 13.5px;
+    line-height: 1.38;
+  }
+  #app.is-compact .sidebar-footer {
+    padding-top: 6px;
+    gap: 6px;
+  }
+  #app.is-compact .detail-btn {
+    font-size: 13.5px;
+    padding: 5px 9px;
+  }
+  #app.is-compact .nav-btn {
+    font-size: 13.5px;
+    padding: 6px 8px;
+  }
+
+  /* 窄視窗 <= 960px 自動切換為上下排版 */
+  @media (max-width: 960px) {
+    #app {
+      height: auto;
+      min-height: 100dvh;
+      overflow: visible;
+    }
+    #app main.workspace {
+      flex-direction: column;
+      overflow: visible;
+    }
+    #app .stage-panel {
+      width: 100%;
+      height: 950px;
+      flex: none;
+    }
+    #app #floating-mode-dock {
+      left: 12px;
+      bottom: 12px;
+      max-width: calc(100% - 24px);
+      overflow-x: auto;
+    }
+    #app aside.sidebar {
+      width: 100%;
+      max-width: none;
+      min-width: 0;
+      border-left: none;
+      border-top: 2px solid var(--border);
+      padding: 14px 16px 20px;
+    }
+    #app .sidebar-scroll {
+      overflow-y: visible;
+    }
+    #app .code-popover {
+      position: static;
+      max-height: 280px;
+      margin-bottom: 4px;
+    }
+    #app .brand-title {
+      font-size: 16px;
+    }
+  }
+</style>
+<div id="app" data-fit-viewport="true">
+  <!-- 簡潔頂部標題列 -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge">三層式架構</span>
+      <h1 class="brand-title">API 資料查詢與新增互動教材</h1>
+    </div>
+    <button id="btn-fullscreen" class="fullscreen-btn" type="button" aria-label="切換全螢幕" title="全螢幕切換" aria-pressed="false">
+      <svg id="fs-icon-expand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+      </svg>
+      <svg id="fs-icon-compress" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/>
+      </svg>
+    </button>
+  </header>
+
+  <main class="workspace">
+    <!-- 左側彈性 Canvas 微縮知識世界舞台 -->
+    <section class="stage-panel" id="stage-panel" aria-label="三層式架構互動舞台">
+      <!-- 頂部步驟膠囊列 -->
+      <div id="lesson-pills"></div>
+
+      <!-- 主繪圖畫布 -->
+      <canvas id="world-canvas"></canvas>
+
+      <!-- 左下角漂浮毛玻璃模式切換膠囊列 -->
+      <nav id="floating-mode-dock" role="tablist" aria-label="教學模式切換">
+        <button id="tab-get" class="mode-btn active" role="tab" aria-selected="true" type="button">GET 查詢</button>
+        <button id="tab-post" class="mode-btn" role="tab" aria-selected="false" type="button">POST 新增</button>
+        <button id="tab-compare" class="mode-btn" role="tab" aria-selected="false" type="button">失敗對照</button>
+      </nav>
+
+      <!-- 懸停提示膠囊 -->
+      <div id="hover-tooltip" class="hover-tooltip" role="tooltip"></div>
+    </section>
+
+    <!-- 右側固定教學解說側欄 -->
+    <aside class="sidebar">
+      <div class="sidebar-scroll">
+        <div class="step-head">
+          <span id="step-badge" class="step-badge">步驟 1 / 4</span>
+          <h2 id="step-title" class="step-title">送出 GET 查詢請求</h2>
+        </div>
+
+        <!-- 雙指標卡：前端顯示 vs 資料庫實際 -->
+        <div class="compare-grid">
+          <div id="card-fe" class="compare-card">
+            <div class="compare-label">前端顯示</div>
+            <div id="val-fe" class="compare-value">3 筆</div>
+            <div id="sub-fe" class="compare-sub">等待回應中…</div>
+          </div>
+          <div id="card-db" class="compare-card">
+            <div class="compare-label">資料庫實際</div>
+            <div id="val-db" class="compare-value">3 筆</div>
+            <div id="sub-db" class="compare-sub">未變更</div>
+          </div>
+        </div>
+
+        <div id="diff-banner" class="diff-banner hidden">
+          資料庫已先提交為 4 筆，前端仍在等待 201 回應（顯示 3 筆）
+        </div>
+
+        <!-- 失敗對照實驗條件按鈕 -->
+        <div id="compare-controls" class="exp-group hidden">
+          <button id="exp-ok" class="exp-opt selected-ok" type="button">
+            <span>正常提交 (201)</span>
+            <span>✓</span>
+          </button>
+          <button id="exp-400" class="exp-opt" type="button">
+            <span>姓名留空 (400 攔截)</span>
+            <span>!</span>
+          </button>
+          <button id="exp-500" class="exp-opt" type="button">
+            <span>寫入失敗 (500 還原)</span>
+            <span>✕</span>
+          </button>
+        </div>
+
+        <!-- 精簡條列式解說 -->
+        <div class="explain-box">
+          <div class="explain-group">
+            <h3>剛剛變了什麼</h3>
+            <ul id="list-what" class="explain-list"></ul>
+          </div>
+          <div class="explain-group">
+            <h3>背後原因</h3>
+            <ul id="list-why" class="explain-list"></ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- 底部固定操作區 + 向上浮動細節覆蓋層 -->
+      <div class="sidebar-footer">
+        <div id="code-popover" class="code-popover" role="dialog" aria-label="HTTP 與 SQL 與 JSON 細節">
+          <div class="popover-head">
+            <span id="popover-title">HTTP / SQL / JSON 細節</span>
+            <button id="popover-close" class="popover-close" type="button">關閉 ✕</button>
+          </div>
+          <pre id="popover-code" class="code-pre"></pre>
+        </div>
+
+        <button id="btn-toggle-detail" class="detail-btn" type="button" aria-expanded="false">
+          <span>檢視 HTTP / SQL / JSON 細節</span>
+          <span id="detail-arrow">▲</span>
+        </button>
+
+        <div id="step-nav" class="nav-bar">
+          <button id="btn-prev" class="nav-btn" type="button">◀ 上一步</button>
+          <button id="btn-replay" class="nav-btn" type="button" title="重播本步動畫 (R)">重播 ↻</button>
+          <button id="btn-next" class="nav-btn primary" type="button">下一步 ▶</button>
+        </div>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<script>
+  (() => {
+    // ============================================================
+    // 1. 知識模型與資料定義（全站統一翻譯「還原」）
+    // ============================================================
+    const BASE_USERS = [
+      { id: "#01", name: "陳冠宇", role: "管理員" },
+      { id: "#02", name: "張怡靜", role: "編輯" },
+      { id: "#03", name: "王小明", role: "檢視者" }
+    ];
+    const NEW_USER = { id: "#04", name: "林美玲", role: "編輯" };
+
+    const COLORS = {
+      get: "#2563eb",
+      post: "#d97706",
+      sqlRead: "#0891b2",
+      sqlWrite: "#c2410c",
+      ok: "#059669",
+      err400: "#c2410c",
+      err500: "#dc2626",
+      navy: "#1e293b"
+    };
+
+    // 模式 1：GET 查詢（4 步驟）
+    const GET_STEPS = [
+      {
+        pill: "1. 送出 GET",
+        badge: "步驟 1 / 4｜GET 查詢",
+        badgeType: "get",
+        title: "送出 GET 查詢請求",
+        feCount: 3, feSub: "等待回應中…",
+        dbCount: 3, dbSub: "未變更",
+        what: [
+          "前端按下 F5 或啟動查詢，送出 GET 封包至後端。",
+          "前端與資料庫兩端目前皆維持原本的 3 筆資料。"
+        ],
+        why: [
+          "瀏覽器不能直接連線資料庫，必須透過後端 API 提出查詢。",
+          "由後端統一接收請求，能妥善控管資料權限與格式。"
+        ],
+        popoverTitle: "GET /api/users — 送出查詢請求",
+        code: `GET /api/users HTTP/1.1
+Host: localhost:3000
+Accept: application/json
+
+// GET 封包正在左通道前往後端伺服器`,
+        state: {
+          feCount: 3, feStatus: "查詢中，等待回應…", feHighlightNew: false, feStatusTone: "get",
+          dbCount: 3, dbMode: "idle",
+          apiRoute: "GET /api/users", apiActive: false, apiColor: COLORS.get,
+          gearActive: false, stampText: "待機中", stampColor: "#334155",
+          packet: { seg: "fe-be", line1: "GET", line2: "查詢 →", color: COLORS.get }
+        }
+      },
+      {
+        pill: "2. 資料庫查詢",
+        badge: "步驟 2 / 4｜GET 查詢",
+        badgeType: "get",
+        title: "資料庫執行唯讀查詢",
+        feCount: 3, feSub: "等待回應中…",
+        dbCount: 3, dbSub: "唯讀掃描中",
+        what: [
+          "後端轉送 SELECT 唯讀指令至資料庫，貨架出現藍光掃描。",
+          "查詢不會修改資料列，資料庫維持 3 筆不變。"
+        ],
+        why: [
+          "後端會把 API 請求轉譯成資料庫看得懂的 SQL 查詢語法。",
+          "唯讀操作不涉及寫入，無需改動資料庫內容。"
+        ],
+        popoverTitle: "SQL 唯讀查詢指令",
+        code: `SELECT id, name, role
+FROM users
+ORDER BY id ASC;
+
+// 唯讀掃描 3 筆紀錄，資料維持不變`,
+        state: {
+          feCount: 3, feStatus: "等待伺服器查詢…", feHighlightNew: false, feStatusTone: "get",
+          dbCount: 3, dbMode: "scan",
+          apiRoute: "GET /api/users", apiActive: true, apiColor: COLORS.get,
+          gearActive: true, stampText: "查詢中", stampColor: COLORS.sqlRead,
+          packet: { seg: "be-db", line1: "SELECT", line2: "唯讀 →", color: COLORS.sqlRead }
+        }
+      },
+      {
+        pill: "3. 回傳 200 OK",
+        badge: "步驟 3 / 4｜GET 查詢",
+        badgeType: "ok",
+        title: "封裝 JSON 並回傳 200 OK",
+        feCount: 3, feSub: "等待回應中…",
+        dbCount: 3, dbSub: "已回傳 3 筆",
+        what: [
+          "資料庫送回查詢結果，後端封裝成 JSON 並蓋上「200 OK」。",
+          "200 OK 封包停格於左通道，準備抵達前端瀏覽器。"
+        ],
+        why: [
+          "前端瀏覽器需要標準 JSON 格式才能順利渲染清單。",
+          "狀態碼 200 OK 明確告知前端本次查詢順利完成。"
+        ],
+        popoverTitle: "200 OK — JSON 回應內容",
+        code: `HTTP/1.1 200 OK
+Content-Type: application/json
+
+[
+{ "id": "#01", "name": "陳冠宇", "role": "管理員" },
+{ "id": "#02", "name": "張怡靜", "role": "編輯" },
+{ "id": "#03", "name": "王小明", "role": "檢視者" }
+]`,
+        state: {
+          feCount: 3, feStatus: "等待回應抵達…", feHighlightNew: false, feStatusTone: "get",
+          dbCount: 3, dbMode: "idle",
+          apiRoute: "GET /api/users", apiActive: true, apiColor: COLORS.ok,
+          gearActive: true, stampText: "200 OK", stampColor: COLORS.ok,
+          packet: { seg: "be-fe", line1: "◀ 200 OK", line2: "JSON", color: COLORS.ok }
+        }
+      },
+      {
+        pill: "4. 畫面同步完成",
+        badge: "步驟 4 / 4｜查詢完成",
+        badgeType: "ok",
+        title: "前端更新顯示，兩端同步",
+        feCount: 3, feSub: "已同步",
+        dbCount: 3, dbSub: "維持 3 筆",
+        what: [
+          "前端收到 200 OK 後解除等待並更新清單顯示。",
+          "前端顯示與資料庫實際筆數皆穩定維持 3 筆。"
+        ],
+        why: [
+          "完整查詢週期要等回應抵達瀏覽器並完成渲染才算結束。",
+          "兩端筆數一致，代表畫面真實反映資料庫現況。"
+        ],
+        popoverTitle: "查詢完成 — 兩端同步 3 筆",
+        code: `// 200 OK 已抵達瀏覽器並完成渲染
+前端顯示：3 筆（#01 陳冠宇、#02 張怡靜、#03 王小明）
+資料庫實際：3 筆（兩端完全一致）`,
+        state: {
+          feCount: 3, feStatus: "查詢同步完成（3 筆）", feHighlightNew: false, feStatusTone: "ok",
+          dbCount: 3, dbMode: "idle",
+          apiRoute: "GET /api/users", apiActive: false, apiColor: COLORS.ok,
+          gearActive: false, stampText: "200 OK", stampColor: COLORS.ok,
+          packet: null
+        }
+      }
+    ];
+
+    // 模式 2：POST 新增（5 步驟）
+    const POST_STEPS = [
+      {
+        pill: "1. 填寫新資料",
+        badge: "步驟 1 / 5｜POST 新增",
+        badgeType: "post",
+        title: "準備新增 #04 林美玲（編輯）",
+        feCount: 3, feSub: "表單已填寫",
+        dbCount: 3, dbSub: "初始 3 筆",
+        what: [
+          "使用者在前端填妥新成員「#04 林美玲（編輯）」。",
+          "尚未送出請求前，前端與資料庫皆維持初始 3 筆。"
+        ],
+        why: [
+          "資料變更必須透過 HTTP POST 請求正式送交後端處理。",
+          "建立共同起點，方便觀察待會兩端筆數變化的先後順序。"
+        ],
+        popoverTitle: "待送出的新資料表單",
+        code: `// 前端表單輸入內容
+{
+"name": "林美玲",
+"role": "編輯"
+}
+// 狀態：尚未送出，兩端皆維持 3 筆`,
+        state: {
+          feCount: 3, feStatus: "準備新增：林美玲（編輯）", feHighlightNew: false, feStatusTone: "neutral",
+          dbCount: 3, dbMode: "idle",
+          apiRoute: "POST /api/users", apiActive: false, apiColor: COLORS.post,
+          gearActive: false, stampText: "待機中", stampColor: "#334155",
+          packet: null
+        }
+      },
+      {
+        pill: "2. 送出 POST",
+        badge: "步驟 2 / 5｜POST 新增",
+        badgeType: "post",
+        title: "送出 POST 封包，前端進入等待",
+        feCount: 3, feSub: "等待回應中…",
+        dbCount: 3, dbSub: "未變更",
+        what: [
+          "POST 封包從前端出發停格於左通道，前端進入等待狀態。",
+          "此時前端仍顯示 3 筆，資料庫也維持 3 筆。"
+        ],
+        why: [
+          "在收到伺服器成功回應前，前端不應提前把新資料畫進清單。",
+          "這能避免萬一寫入失敗時，畫面出現假的新增成功。"
+        ],
+        popoverTitle: "POST /api/users — 新增請求",
+        code: `POST /api/users HTTP/1.1
+Host: localhost:3000
+Content-Type: application/json
+
+{
+"name": "林美玲",
+"role": "編輯"
+}`,
+        state: {
+          feCount: 3, feStatus: "新增送出，等待中…", feHighlightNew: false, feStatusTone: "post",
+          dbCount: 3, dbMode: "idle",
+          apiRoute: "POST /api/users", apiActive: false, apiColor: COLORS.post,
+          gearActive: false, stampText: "待機中", stampColor: "#334155",
+          packet: { seg: "fe-be", line1: "POST", line2: "新增 →", color: COLORS.post }
+        }
+      },
+      {
+        pill: "3. 驗證並 INSERT",
+        badge: "步驟 3 / 5｜POST 新增",
+        badgeType: "post",
+        title: "後端驗證通過，送出 INSERT 指令",
+        feCount: 3, feSub: "等待回應中…",
+        dbCount: 3, dbSub: "準備寫入",
+        what: [
+          "後端雙齒輪運轉並檢查姓名與角色欄位皆合法。",
+          "通過驗證後，將 INSERT 指令送往右通道給資料庫。"
+        ],
+        why: [
+          "後端負責把關所有傳入資料，確認格式正確才允許寫入資料庫。",
+          "能有效減少無效或惡意請求對資料庫造成的負擔。"
+        ],
+        popoverTitle: "SQL 新增寫入指令",
+        code: `INSERT INTO users (id, name, role)
+VALUES ('#04', '林美玲', '編輯');
+
+// 欄位驗證通過，準備執行資料庫寫入`,
+        state: {
+          feCount: 3, feStatus: "等待伺服器寫入…", feHighlightNew: false, feStatusTone: "post",
+          dbCount: 3, dbMode: "idle",
+          apiRoute: "POST /api/users", apiActive: true, apiColor: COLORS.post,
+          gearActive: true, stampText: "驗證通過", stampColor: COLORS.post,
+          packet: { seg: "be-db", line1: "INSERT", line2: "寫入 →", color: COLORS.sqlWrite }
+        }
+      },
+      {
+        pill: "4. 資料庫先提交",
+        badge: "步驟 4 / 5｜關鍵停格",
+        badgeType: "post",
+        title: "資料庫先行提交（4 筆 vs 3 筆）",
+        feCount: 3, feSub: "仍在等待 201",
+        dbCount: 4, dbSub: "已提交 #04",
+        diffMsg: "資料庫已先提交為 4 筆，前端仍在等待 201 回應（顯示 3 筆）",
+        what: [
+          "保險庫轉盤落鎖執行 COMMIT，資料庫率先變為 4 筆（出現 #04 林美玲）。",
+          "此時成功回應尚未送達瀏覽器，前端顯示仍停在 3 筆。"
+        ],
+        why: [
+          "資料庫必須先完成寫入與提交，才能保證資料已安全保存。",
+          "兩端短暫出現 4 筆與 3 筆的差異，正是正確交易順序的證明。"
+        ],
+        popoverTitle: "COMMIT 完成（DB 4 筆 vs 前端 3 筆）",
+        code: `COMMIT; // #04 林美玲（編輯）已安全寫入資料庫
+
+狀態對照：
+- 資料庫實際筆數：4 筆（已落鎖提交）
+- 前端瀏覽器顯示：3 筆（尚未收到 201 Created）`,
+        state: {
+          feCount: 3, feStatus: "等待 201 回應中…", feHighlightNew: false, feStatusTone: "post",
+          dbCount: 4, dbMode: "insert",
+          apiRoute: "POST /api/users", apiActive: true, apiColor: COLORS.sqlWrite,
+          gearActive: false, stampText: "已寫入", stampColor: COLORS.sqlWrite,
+          packet: null
+        }
+      },
+      {
+        pill: "5. 201 回應後更新",
+        badge: "步驟 5 / 5｜新增完成",
+        badgeType: "ok",
+        title: "收到 201 Created，兩端同步 4 筆",
+        feCount: 4, feSub: "已同步",
+        dbCount: 4, dbSub: "已提交 #04",
+        what: [
+          "後端蓋出「201 Created」並將成功封包送回左通道。",
+          "回應抵達前端後，清單才插入 #04 林美玲，兩端同步為 4 筆。"
+        ],
+        why: [
+          "201 Created 專門表示伺服器已成功建立一筆新資料。",
+          "收到成功回應才更新畫面，能確保瀏覽器顯示與資料庫永遠一致。"
+        ],
+        popoverTitle: "201 Created — 建立成功回應",
+        code: `HTTP/1.1 201 Created
+Content-Type: application/json
+
+{
+"id": "#04",
+"name": "林美玲",
+"role": "編輯"
+}
+// 前端收到 201 後插入 #04，兩端同步 4 筆`,
+        state: {
+          feCount: 4, feStatus: "新增成功（4 筆已同步）", feHighlightNew: true, feStatusTone: "ok",
+          dbCount: 4, dbMode: "locked4",
+          apiRoute: "POST /api/users", apiActive: true, apiColor: COLORS.ok,
+          gearActive: false, stampText: "201 Created", stampColor: COLORS.ok,
+          packet: { seg: "be-fe", line1: "◀ 201", line2: "成功", color: COLORS.ok }
+        }
+      }
+    ];
+
+    // 模式 3：失敗對照（每種條件固定 3 個分鏡膠囊）
+    const EXPERIMENT_STEPS = {
+      ok: [
+        {
+          pill: "1. 送出請求",
+          badge: "對照：正常提交｜1 / 3",
+          badgeType: "post",
+          title: "送出合法 POST 新增請求",
+          feCount: 3, feSub: "等待回應中…",
+          dbCount: 3, dbSub: "未變更",
+          what: [
+            "前端送出姓名完整的 #04 林美玲，POST 封包前往後端。",
+            "所有對照實驗都從相同的 3 筆出發。"
+          ],
+          why: [
+            "固定初始條件，才能清楚比較「單一變因」帶來的不同結果。",
+            "正常提交將作為其他失敗情境的基準組。"
+          ],
+          popoverTitle: "正常提交 — POST 請求",
+          code: `POST /api/users HTTP/1.1
+Content-Type: application/json
+
+{ "name": "林美玲", "role": "編輯" }`,
+          state: {
+            feCount: 3, feStatus: "新增送出，等待中…", feHighlightNew: false, feStatusTone: "post",
+            dbCount: 3, dbMode: "idle",
+            apiRoute: "POST /api/users", apiActive: false, apiColor: COLORS.post,
+            gearActive: false, stampText: "待機中", stampColor: "#334155",
+            packet: { seg: "fe-be", line1: "POST", line2: "新增 →", color: COLORS.post }
+          }
+        },
+        {
+          pill: "2. 處理與結果",
+          badge: "對照：正常提交｜2 / 3",
+          badgeType: "post",
+          title: "驗證通過，資料庫先提交為 4 筆",
+          feCount: 3, feSub: "仍在等待 201",
+          dbCount: 4, dbSub: "已提交 #04",
+          diffMsg: "資料庫已先提交為 4 筆，前端仍在等待 201 回應（顯示 3 筆）",
+          what: [
+            "後端驗證通過並送出 INSERT，資料庫順利提交 #04 變為 4 筆。",
+            "此時 201 Created 尚未抵達前端，瀏覽器仍顯示 3 筆。"
+          ],
+          why: [
+            "欄位合法且資料庫寫入正常，因此交易完成落鎖。",
+            "下一步回應抵達前端後，畫面才會同步更新。"
+          ],
+          popoverTitle: "正常提交 — SQL INSERT 與 COMMIT",
+          code: `INSERT INTO users (id, name, role)
+VALUES ('#04', '林美玲', '編輯');
+COMMIT; // 交易成功提交，資料庫實際為 4 筆`,
+          state: {
+            feCount: 3, feStatus: "等待 201 回應中…", feHighlightNew: false, feStatusTone: "post",
+            dbCount: 4, dbMode: "insert",
+            apiRoute: "POST /api/users", apiActive: true, apiColor: COLORS.sqlWrite,
+            gearActive: true, stampText: "已寫入", stampColor: COLORS.sqlWrite,
+            packet: { seg: "be-db", line1: "INSERT", line2: "寫入 →", color: COLORS.sqlWrite }
+          }
+        },
+        {
+          pill: "3. 最終狀態",
+          badge: "對照：正常提交｜3 / 3",
+          badgeType: "ok",
+          title: "收到 201 成功，兩端同步為 4 筆",
+          feCount: 4, feSub: "已同步",
+          dbCount: 4, dbSub: "已提交 #04",
+          what: [
+            "「◀ 201 成功」封包送抵前端，清單插入 #04 林美玲。",
+            "前端與資料庫皆同步為 4 筆。"
+          ],
+          why: [
+            "成功回應確認寫入完成，前端才安心更新畫面。",
+            "可切換上方「姓名留空」或「寫入失敗」對照差異。"
+          ],
+          popoverTitle: "正常提交 — 最終狀態（兩端 4 筆）",
+          code: `HTTP/1.1 201 Created
+{ "id": "#04", "name": "林美玲", "role": "編輯" }
+
+最終一致性：前端 4 筆 === 資料庫 4 筆`,
+          state: {
+            feCount: 4, feStatus: "新增成功（4 筆已同步）", feHighlightNew: true, feStatusTone: "ok",
+            dbCount: 4, dbMode: "locked4",
+            apiRoute: "POST /api/users", apiActive: true, apiColor: COLORS.ok,
+            gearActive: false, stampText: "201 Created", stampColor: COLORS.ok,
+            packet: { seg: "be-fe", line1: "◀ 201", line2: "成功", color: COLORS.ok }
+          }
+        }
+      ],
+      err400: [
+        {
+          pill: "1. 送出請求",
+          badge: "對照：姓名留空｜1 / 3",
+          badgeType: "post",
+          title: "前端送出空白姓名的 POST 請求",
+          feCount: 3, feSub: "等待回應中…",
+          dbCount: 3, dbSub: "未變更",
+          what: [
+            "使用者沒有輸入姓名，直接送出 POST 封包給後端。",
+            "前端與資料庫目前皆維持 3 筆。"
+          ],
+          why: [
+            "這次僅改變「姓名留空」一個條件，測試後端防呆攔截。",
+            "必填欄位在寫入資料庫前必須先經過檢查。"
+          ],
+          popoverTitle: "姓名留空 — POST 請求",
+          code: `POST /api/users HTTP/1.1
+Content-Type: application/json
+
+{ "name": "", "role": "編輯" }`,
+          state: {
+            feCount: 3, feStatus: "新增送出，等待中…", feHighlightNew: false, feStatusTone: "post",
+            dbCount: 3, dbMode: "idle",
+            apiRoute: "POST /api/users", apiActive: false, apiColor: COLORS.post,
+            gearActive: false, stampText: "待機中", stampColor: "#334155",
+            packet: { seg: "fe-be", line1: "POST", line2: "空白姓名 →", color: COLORS.post }
+          }
+        },
+        {
+          pill: "2. 處理與結果",
+          badge: "對照：姓名留空｜2 / 3",
+          badgeType: "err400",
+          title: "後端直接攔截，回傳 400 攔截",
+          feCount: 3, feSub: "等待回應中…",
+          dbCount: 3, dbSub: "完全未觸碰",
+          what: [
+            "後端閘道攔截並蓋出「400 欄位錯誤」，左通道停格「◀ 400 攔截」膠囊。",
+            "右通道完全沒有任何 SQL 指令，資料庫絲毫未動。"
+          ],
+          why: [
+            "400 Bad Request 代表用戶端傳來的請求格式有誤。",
+            "在後端提早攔截，能保護資料庫不被不合法資料污染。"
+          ],
+          popoverTitle: "400 Bad Request — 後端直接攔截",
+          code: `// 後端直接攔截，完全不觸碰資料庫
+HTTP/1.1 400 Bad Request
+{
+"error": "INVALID_INPUT",
+"message": "姓名不可留空"
+}`,
+          state: {
+            feCount: 3, feStatus: "等待回應中…", feHighlightNew: false, feStatusTone: "post",
+            dbCount: 3, dbMode: "idle",
+            apiRoute: "POST /api/users", apiActive: true, apiColor: COLORS.err400,
+            gearActive: true, stampText: "400 欄位錯誤", stampColor: COLORS.err400,
+            packet: { seg: "be-fe", line1: "◀ 400", line2: "攔截", color: COLORS.err400 }
+          }
+        },
+        {
+          pill: "3. 最終狀態",
+          badge: "對照：姓名留空｜3 / 3",
+          badgeType: "err400",
+          title: "前端提示錯誤，兩端維持 3 筆",
+          feCount: 3, feSub: "姓名不可留空",
+          dbCount: 3, dbSub: "完全未觸碰",
+          what: [
+            "前端清單底部顯示紅框訊息「錯誤：姓名不可留空」。",
+            "前端與資料庫皆維持原本的 3 筆，沒有新增任何假資料。"
+          ],
+          why: [
+            "明確的 400 錯誤訊息能引導使用者修正輸入後再重試。",
+            "前後端狀態一致且資料庫乾淨安全。"
+          ],
+          popoverTitle: "姓名留空 — 最終狀態（兩端 3 筆）",
+          code: `最終一致性：
+- 前端顯示：3 筆（錯誤：姓名不可留空）
+- 資料庫實際：3 筆（完全未觸碰）`,
+          state: {
+            feCount: 3, feStatus: "錯誤：姓名不可留空", feHighlightNew: false, feStatusTone: "err400",
+            dbCount: 3, dbMode: "idle",
+            apiRoute: "POST /api/users", apiActive: false, apiColor: COLORS.err400,
+            gearActive: false, stampText: "400 欄位錯誤", stampColor: COLORS.err400,
+            packet: null
+          }
+        }
+      ],
+      err500: [
+        {
+          pill: "1. 送出請求",
+          badge: "對照：寫入失敗｜1 / 3",
+          badgeType: "post",
+          title: "通過驗證，後端送出 INSERT",
+          feCount: 3, feSub: "等待回應中…",
+          dbCount: 3, dbSub: "準備寫入",
+          what: [
+            "這次姓名合法，POST 順利通過後端檢查並轉送 INSERT 指令。",
+            "兩端目前仍維持 3 筆。"
+          ],
+          why: [
+            "格式正確的請求會真正進入資料庫寫入階段。",
+            "接著模擬寫入時發生主鍵衝突或系統異常。"
+          ],
+          popoverTitle: "寫入失敗測試 — INSERT 指令",
+          code: `POST /api/users  { "name": "林美玲", "role": "編輯" }
+// 通過後端欄位驗證，送出 SQL INSERT
+
+INSERT INTO users (id, name, role)
+VALUES ('#04', '林美玲', '編輯');`,
+          state: {
+            feCount: 3, feStatus: "等待伺服器寫入…", feHighlightNew: false, feStatusTone: "post",
+            dbCount: 3, dbMode: "idle",
+            apiRoute: "POST /api/users", apiActive: true, apiColor: COLORS.post,
+            gearActive: true, stampText: "驗證通過", stampColor: COLORS.post,
+            packet: { seg: "be-db", line1: "INSERT", line2: "寫入 →", color: COLORS.sqlWrite }
+          }
+        },
+        {
+          pill: "2. 處理與結果",
+          badge: "對照：寫入失敗｜2 / 3",
+          badgeType: "err500",
+          title: "寫入異常，資料庫已執行還原",
+          feCount: 3, feSub: "仍在等待回應",
+          dbCount: 3, dbSub: "已還原至 3 筆",
+          what: [
+            "資料庫模擬寫入異常並短暫微震，隨即執行還原恢復為 3 筆。",
+            "後端蓋出「500 寫入失敗」，左通道回傳「◀ 500 還原」封包。"
+          ],
+          why: [
+            "交易失敗並還原至 3 筆，能避免資料庫留下半成品或損毀資料。",
+            "500 狀態碼明確告知前端伺服器內部發生異常。"
+          ],
+          popoverTitle: "寫入失敗（500 還原）— 資料庫執行還原",
+          code: `INSERT INTO users (id, name, role)
+VALUES ('#04', '林美玲', '編輯');
+// ERROR: 主鍵或磁碟寫入異常
+
+ROLLBACK; // 交易失敗，執行還原
+
+HTTP/1.1 500 Internal Server Error
+{ "message": "寫入失敗已還原" }`,
+          state: {
+            feCount: 3, feStatus: "等待回應中…", feHighlightNew: false, feStatusTone: "post",
+            dbCount: 3, dbMode: "rollback",
+            apiRoute: "POST /api/users", apiActive: true, apiColor: COLORS.err500,
+            gearActive: true, stampText: "500 寫入失敗", stampColor: COLORS.err500,
+            packet: { seg: "be-fe", line1: "◀ 500", line2: "還原", color: COLORS.err500 }
+          }
+        },
+        {
+          pill: "3. 最終狀態",
+          badge: "對照：寫入失敗｜3 / 3",
+          badgeType: "err500",
+          title: "顯示錯誤訊息，兩端維持 3 筆",
+          feCount: 3, feSub: "寫入失敗已還原",
+          dbCount: 3, dbSub: "已還原至 3 筆",
+          what: [
+            "前端清單底部顯示紅框訊息「錯誤：寫入失敗已還原」。",
+            "前端與資料庫雙雙維持原本的 3 筆，資料安全一致。"
+          ],
+          why: [
+            "前端「收到成功才更新」加上資料庫「失敗即還原」，雙重保護資料正確性。",
+            "就算中途發生異常，畫面也不會出現錯誤的新增筆數。"
+          ],
+          popoverTitle: "寫入失敗（500 還原）— 最終狀態",
+          code: `最終一致性：
+- 前端顯示：3 筆（錯誤：寫入失敗已還原）
+- 資料庫實際：3 筆（交易失敗並還原至 3 筆）`,
+          state: {
+            feCount: 3, feStatus: "錯誤：寫入失敗已還原", feHighlightNew: false, feStatusTone: "err500",
+            dbCount: 3, dbMode: "rollback_done",
+            apiRoute: "POST /api/users", apiActive: false, apiColor: COLORS.err500,
+            gearActive: false, stampText: "500 寫入失敗", stampColor: COLORS.err500,
+            packet: null
+          }
+        }
+      ]
+    };
+
+    // ============================================================
+    // 2. 狀態管理與 DOM 參照
+    // ============================================================
+    const prefersReducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    const appState = {
+      mode: "get",      // 'get' | 'post' | 'compare'
+      expKey: "ok",     // 'ok' | 'err400' | 'err500'
+      stepIndex: 0,
+      animT: 0,
+      f5PressT: 0,
+      gearAngle: 0,
+      topSafe: 56,
+      bottomSafe: 76
+    };
+
+    const appEl = document.getElementById("app");
+    const btnFullscreen = document.getElementById("btn-fullscreen");
+    const fsIconExpand = document.getElementById("fs-icon-expand");
+    const fsIconCompress = document.getElementById("fs-icon-compress");
+    const stagePanel = document.getElementById("stage-panel");
+    const pillsBar = document.getElementById("lesson-pills");
+    const floatingDock = document.getElementById("floating-mode-dock");
+    const canvas = document.getElementById("world-canvas");
+    const ctx = canvas.getContext("2d");
+    const tooltipEl = document.getElementById("hover-tooltip");
+
+    const tabGet = document.getElementById("tab-get");
+    const tabPost = document.getElementById("tab-post");
+    const tabCompare = document.getElementById("tab-compare");
+
+    const stepBadgeEl = document.getElementById("step-badge");
+    const stepTitleEl = document.getElementById("step-title");
+    const cardFe = document.getElementById("card-fe");
+    const cardDb = document.getElementById("card-db");
+    const valFe = document.getElementById("val-fe");
+    const subFe = document.getElementById("sub-fe");
+    const valDb = document.getElementById("val-db");
+    const subDb = document.getElementById("sub-db");
+    const diffBanner = document.getElementById("diff-banner");
+    const compareControls = document.getElementById("compare-controls");
+
+    const expOkBtn = document.getElementById("exp-ok");
+    const exp400Btn = document.getElementById("exp-400");
+    const exp500Btn = document.getElementById("exp-500");
+
+    const listWhat = document.getElementById("list-what");
+    const listWhy = document.getElementById("list-why");
+
+    const btnToggleDetail = document.getElementById("btn-toggle-detail");
+    const detailArrow = document.getElementById("detail-arrow");
+    const codePopover = document.getElementById("code-popover");
+    const popoverClose = document.getElementById("popover-close");
+    const popoverTitle = document.getElementById("popover-title");
+    const popoverCode = document.getElementById("popover-code");
+
+    const btnPrev = document.getElementById("btn-prev");
+    const btnReplay = document.getElementById("btn-replay");
+    const btnNext = document.getElementById("btn-next");
+
+    let layoutCache = {
+      width: 920,
+      height: 540,
+      f5Rect: { x: 0, y: 0, w: 0, h: 0 },
+      entities: []
+    };
+
+    function getCurrentSteps() {
+      if (appState.mode === "get") return GET_STEPS;
+      if (appState.mode === "post") return POST_STEPS;
+      return EXPERIMENT_STEPS[appState.expKey];
+    }
+
+    // ============================================================
+    // 3. UI 同步與安全邊界量測
+    // ============================================================
+    function measureSafeZones() {
+      const panelRect = stagePanel.getBoundingClientRect();
+      const pillsRect = pillsBar.getBoundingClientRect();
+      const dockRect = floatingDock.getBoundingClientRect();
+
+      appState.topSafe = Math.max(48, Math.ceil(pillsRect.bottom - panelRect.top) + 16);
+      appState.bottomSafe = Math.max(68, Math.ceil(panelRect.bottom - dockRect.top) + 14);
+    }
+
+    function renderPills() {
+      const steps = getCurrentSteps();
+      pillsBar.innerHTML = "";
+      steps.forEach((st, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "step-pill";
+        btn.textContent = st.pill;
+        if (idx === appState.stepIndex) {
+          if (st.badgeType === "ok") btn.classList.add("active-ok");
+          else if (st.badgeType === "post") btn.classList.add("active-post");
+          else if (st.badgeType === "err400") btn.classList.add("active-400");
+          else if (st.badgeType === "err500") btn.classList.add("active-500");
+          else btn.classList.add("active-get");
+        }
+        btn.addEventListener("click", () => {
+          appState.stepIndex = idx;
+          appState.animT = prefersReducedMotion ? 1 : 0;
+          updateUI();
+        });
+        pillsBar.appendChild(btn);
+      });
+      measureSafeZones();
+    }
+
+    function updateUI() {
+      tabGet.classList.toggle("active", appState.mode === "get");
+      tabGet.setAttribute("aria-selected", String(appState.mode === "get"));
+      tabPost.classList.toggle("active", appState.mode === "post");
+      tabPost.setAttribute("aria-selected", String(appState.mode === "post"));
+      tabCompare.classList.toggle("active", appState.mode === "compare");
+      tabCompare.setAttribute("aria-selected", String(appState.mode === "compare"));
+
+      compareControls.classList.toggle("hidden", appState.mode !== "compare");
+      if (appState.mode === "compare") {
+        expOkBtn.className = "exp-opt" + (appState.expKey === "ok" ? " selected-ok" : "");
+        exp400Btn.className = "exp-opt" + (appState.expKey === "err400" ? " selected-400" : "");
+        exp500Btn.className = "exp-opt" + (appState.expKey === "err500" ? " selected-500" : "");
+      }
+
+      const steps = getCurrentSteps();
+      if (appState.stepIndex >= steps.length) appState.stepIndex = steps.length - 1;
+      const st = steps[appState.stepIndex];
+
+      renderPills();
+
+      stepBadgeEl.textContent = st.badge;
+      stepBadgeEl.className = "step-badge " + (
+        st.badgeType === "ok" ? "ok" :
+        st.badgeType === "post" ? "post" :
+        st.badgeType === "err400" ? "err400" :
+        st.badgeType === "err500" ? "err500" : ""
+      );
+      stepTitleEl.textContent = st.title;
+
+      valFe.textContent = `${st.feCount} 筆`;
+      subFe.textContent = st.feSub;
+      valDb.textContent = `${st.dbCount} 筆`;
+      subDb.textContent = st.dbSub;
+
+      const hasDiff = st.feCount !== st.dbCount;
+      diffBanner.classList.toggle("hidden", !hasDiff);
+      if (st.diffMsg) diffBanner.textContent = st.diffMsg;
+
+      cardFe.className = "compare-card" + (
+        hasDiff ? " diff-highlight" :
+        st.badgeType === "ok" ? " ok-highlight" :
+        st.badgeType === "err400" ? " err400-highlight" :
+        st.badgeType === "err500" ? " err500-highlight" : ""
+      );
+      cardDb.className = "compare-card" + (
+        hasDiff ? " diff-highlight" :
+        st.badgeType === "ok" ? " ok-highlight" :
+        st.badgeType === "err500" ? " err500-highlight" : ""
+      );
+
+      listWhat.innerHTML = st.what.map(s => `<li>${s}</li>`).join("");
+      listWhy.innerHTML = st.why.map(s => `<li>${s}</li>`).join("");
+      popoverTitle.textContent = st.popoverTitle;
+      popoverCode.textContent = st.code;
+
+      btnPrev.disabled = appState.stepIndex === 0;
+      btnNext.disabled = appState.stepIndex === steps.length - 1;
+      btnNext.textContent = appState.stepIndex === steps.length - 1 ? "已達最後一步" : "下一步 ▶";
+    }
+
+    function switchMode(mode) {
+      appState.mode = mode;
+      appState.stepIndex = 0;
+      appState.animT = prefersReducedMotion ? 1 : 0;
+      updateUI();
+    }
+
+    function triggerF5GetReplay() {
+      appState.f5PressT = 1;
+      appState.mode = "get";
+      appState.stepIndex = 0;
+      appState.animT = prefersReducedMotion ? 1 : 0;
+      updateUI();
+    }
+
+    function replayCurrent() {
+      appState.animT = prefersReducedMotion ? 1 : 0;
+      updateUI();
+    }
+
+    tabGet.addEventListener("click", () => switchMode("get"));
+    tabPost.addEventListener("click", () => switchMode("post"));
+    tabCompare.addEventListener("click", () => switchMode("compare"));
+
+    expOkBtn.addEventListener("click", () => {
+      appState.expKey = "ok";
+      appState.stepIndex = 0;
+      appState.animT = prefersReducedMotion ? 1 : 0;
+      updateUI();
+    });
+    exp400Btn.addEventListener("click", () => {
+      appState.expKey = "err400";
+      appState.stepIndex = 0;
+      appState.animT = prefersReducedMotion ? 1 : 0;
+      updateUI();
+    });
+    exp500Btn.addEventListener("click", () => {
+      appState.expKey = "err500";
+      appState.stepIndex = 0;
+      appState.animT = prefersReducedMotion ? 1 : 0;
+      updateUI();
+    });
+
+    btnPrev.addEventListener("click", () => {
+      if (appState.stepIndex > 0) {
+        appState.stepIndex--;
+        appState.animT = prefersReducedMotion ? 1 : 0;
+        updateUI();
+      }
+    });
+    btnNext.addEventListener("click", () => {
+      const steps = getCurrentSteps();
+      if (appState.stepIndex < steps.length - 1) {
+        appState.stepIndex++;
+        appState.animT = prefersReducedMotion ? 1 : 0;
+        updateUI();
+      }
+    });
+    btnReplay.addEventListener("click", replayCurrent);
+
+    function setPopoverOpen(open) {
+      codePopover.classList.toggle("open", open);
+      btnToggleDetail.setAttribute("aria-expanded", String(open));
+      detailArrow.textContent = open ? "▼" : "▲";
+    }
+    btnToggleDetail.addEventListener("click", () => {
+      setPopoverOpen(!codePopover.classList.contains("open"));
+    });
+    popoverClose.addEventListener("click", () => setPopoverOpen(false));
+
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && codePopover.classList.contains("open")) {
+        setPopoverOpen(false);
+        return;
+      }
+      const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : "";
+      if (tag === "input" || tag === "textarea" || tag === "button") return;
+      if (e.key === "ArrowRight" || e.key === " ") {
+        e.preventDefault();
+        btnNext.click();
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        btnPrev.click();
+      } else if (e.key.toLowerCase() === "r") {
+        e.preventDefault();
+        replayCurrent();
+      }
+    });
+
+    function getFullscreenElement() {
+      return document.fullscreenElement || document.webkitFullscreenElement || null;
+    }
+
+    function syncFullscreenUI() {
+      const isFs = getFullscreenElement() === appEl;
+      fsIconExpand.classList.toggle("hidden", isFs);
+      fsIconCompress.classList.toggle("hidden", !isFs);
+      btnFullscreen.setAttribute("aria-pressed", String(isFs));
+      btnFullscreen.setAttribute("title", isFs ? "退出全螢幕" : "全螢幕切換");
+      btnFullscreen.setAttribute("aria-label", isFs ? "退出全螢幕" : "切換全螢幕");
+      requestAnimationFrame(resizeCanvas);
+    }
+
+    btnFullscreen.addEventListener("click", () => {
+      if (!getFullscreenElement()) {
+        if (appEl.requestFullscreen) appEl.requestFullscreen();
+        else if (appEl.webkitRequestFullscreen) appEl.webkitRequestFullscreen();
+      } else {
+        if (document.exitFullscreen) document.exitFullscreen();
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+      }
+    });
+
+    document.addEventListener("fullscreenchange", syncFullscreenUI);
+    document.addEventListener("webkitfullscreenchange", syncFullscreenUI);
+
+    // ============================================================
+    // 4. High-DPI Canvas 縮放與互動偵測
+    // ============================================================
+    function resizeCanvas() {
+      const isEmbedded = Boolean(appEl.closest(".slide-body-sandbox"));
+      const isFs = getFullscreenElement() === appEl;
+      if (!isEmbedded && !isFs) {
+        if (window.innerWidth > 960) {
+          document.documentElement.style.overflow = "hidden";
+          document.body.style.overflow = "hidden";
+          document.body.style.height = "100dvh";
+        } else {
+          document.documentElement.style.overflow = "";
+          document.body.style.overflow = "";
+          document.body.style.height = "";
+        }
+      }
+      appEl.classList.toggle("is-compact", !isFs && window.innerWidth > 960 && appEl.clientHeight > 0 && appEl.clientHeight < 710);
+
+      const rect = stagePanel.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(1, Math.floor(rect.width));
+      const h = Math.max(1, Math.floor(rect.height));
+      canvas.width = Math.floor(w * dpr);
+      canvas.height = Math.floor(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      layoutCache.width = w;
+      layoutCache.height = h;
+      measureSafeZones();
+    }
+
+    if (window.ResizeObserver) {
+      const roPanel = new ResizeObserver(resizeCanvas);
+      roPanel.observe(stagePanel);
+      const roPills = new ResizeObserver(measureSafeZones);
+      roPills.observe(pillsBar);
+      const roDock = new ResizeObserver(measureSafeZones);
+      roDock.observe(floatingDock);
+    }
+    window.addEventListener("resize", resizeCanvas);
+
+    function getCanvasPointer(e) {
+      const rect = canvas.getBoundingClientRect();
+      return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+    }
+
+    canvas.addEventListener("mousemove", (e) => {
+      const pt = getCanvasPointer(e);
+      const f5 = layoutCache.f5Rect;
+      const overF5 = pt.x >= f5.x && pt.x <= f5.x + f5.w && pt.y >= f5.y && pt.y <= f5.y + f5.h;
+      let found = null;
+      for (const ent of layoutCache.entities) {
+        if (pt.x >= ent.outerLeft && pt.x <= ent.outerRight && pt.y >= ent.outerTop && pt.y <= ent.outerBottom) {
+          found = ent;
+          break;
+        }
+      }
+      canvas.style.cursor = overF5 ? "pointer" : "default";
+      if (overF5) {
+        tooltipEl.textContent = "點擊 F5：觸發並重播 GET 查詢";
+        tooltipEl.style.left = `${f5.x + f5.w / 2}px`;
+        tooltipEl.style.top = `${f5.y - 6}px`;
+        tooltipEl.classList.add("visible");
+      } else if (found) {
+        tooltipEl.textContent = found.tip;
+        tooltipEl.style.left = `${(found.outerLeft + found.outerRight) / 2}px`;
+        tooltipEl.style.top = `${Math.max(appState.topSafe + 8, found.outerTop - 8)}px`;
+        tooltipEl.classList.add("visible");
+      } else {
+        tooltipEl.classList.remove("visible");
+      }
+    });
+
+    canvas.addEventListener("mouseleave", () => {
+      tooltipEl.classList.remove("visible");
+    });
+
+    canvas.addEventListener("click", (e) => {
+      const pt = getCanvasPointer(e);
+      const f5 = layoutCache.f5Rect;
+      if (pt.x >= f5.x && pt.x <= f5.x + f5.w && pt.y >= f5.y && pt.y <= f5.y + f5.h) {
+        triggerF5GetReplay();
+      }
+    });
+
+    // ============================================================
+    // 5. 繪圖基礎工具（2.5D 立體厚邊與安全圓角）
+    // ============================================================
+    function safeRoundRect(x, y, w, h, r) {
+      const rad = Math.max(0, Math.min(r, w / 2, h / 2));
+      ctx.beginPath();
+      ctx.moveTo(x + rad, y);
+      ctx.arcTo(x + w, y, x + w, y + h, rad);
+      ctx.arcTo(x + w, y + h, x, y + h, rad);
+      ctx.arcTo(x, y + h, x, y, rad);
+      ctx.arcTo(x, y, x + w, y, rad);
+      ctx.closePath();
+    }
+
+    function draw25DBox(x, y, w, h, dx, dy, front, side, top, stroke = "#1e293b", lw = 2.3) {
+      // 柔和地面陰影
+      ctx.save();
+      ctx.fillStyle = "rgba(30, 41, 59, 0.11)";
+      safeRoundRect(x + dx + 4, y + Math.abs(dy) + 6, w, h, 12);
+      ctx.fill();
+      ctx.restore();
+
+      // 頂部擠出面
+      ctx.beginPath();
+      ctx.moveTo(x + 2, y + 4);
+      ctx.lineTo(x + dx + 2, y + dy + 4);
+      ctx.lineTo(x + w + dx - 4, y + dy);
+      ctx.lineTo(x + w - 4, y);
+      ctx.closePath();
+      ctx.fillStyle = top;
+      ctx.fill();
+      ctx.lineWidth = lw;
+      ctx.strokeStyle = stroke;
+      ctx.stroke();
+
+      // 右側立體厚度面
+      ctx.beginPath();
+      ctx.moveTo(x + w - 3, y + 3);
+      ctx.lineTo(x + w + dx, y + dy + 5);
+      ctx.lineTo(x + w + dx, y + h + dy - 5);
+      ctx.lineTo(x + w - 3, y + h - 3);
+      ctx.closePath();
+      ctx.fillStyle = side;
+      ctx.fill();
+      ctx.lineWidth = lw;
+      ctx.strokeStyle = stroke;
+      ctx.stroke();
+
+      // 正面主體
+      safeRoundRect(x, y, w, h, 12);
+      ctx.fillStyle = front;
+      ctx.fill();
+      ctx.lineWidth = lw;
+      ctx.strokeStyle = stroke;
+      ctx.stroke();
+    }
+
+    function drawPill(cx, cy, text, bg, fg, border, fontSize = 15) {
+      ctx.save();
+      ctx.font = `800 ${fontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", sans-serif`;
+      const w = ctx.measureText(text).width + 24;
+      const h = fontSize + 13;
+      const x = cx - w / 2;
+      const y = cy - h / 2;
+
+      ctx.fillStyle = "rgba(30, 41, 59, 0.12)";
+      safeRoundRect(x, y + 3, w, h, h / 2);
+      ctx.fill();
+
+      ctx.fillStyle = bg;
+      safeRoundRect(x, y, w, h, h / 2);
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = border;
+      ctx.stroke();
+
+      ctx.fillStyle = fg;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(text, cx, cy + 1);
+      ctx.restore();
+    }
+
+    // 圖層 ①：明亮工程藍圖背景
+    function drawBlueprintBg(W, H) {
+      ctx.save();
+      ctx.strokeStyle = "rgba(37, 99, 235, 0.065)";
+      ctx.lineWidth = 1;
+      const g = 34;
+      for (let x = (W % g) / 2; x < W; x += g) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, H);
+        ctx.stroke();
+      }
+      for (let y = (H % g) / 2; y < H; y += g) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(W, y);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // 圖層 ②：靜態虛線連接路徑
+    function drawStaticConnectors(anchors, activePacket, vertical) {
+      const { fe, be, db } = anchors;
+      function drawSeg(p0, p1, isActive, color) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(p0.x, p0.y);
+        ctx.lineTo(p1.x, p1.y);
+        ctx.setLineDash([7, 6]);
+        ctx.lineWidth = isActive ? 2.6 : 1.8;
+        ctx.strokeStyle = isActive ? color : "rgba(71, 85, 105, 0.30)";
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+      }
+
+      const segs = {
+        "fe-be": { p0: fe.tx, p1: be.rxLeft },
+        "be-fe": { p0: be.txLeft, p1: fe.rx },
+        "be-db": { p0: be.txRight, p1: db.rx },
+        "db-be": { p0: db.tx, p1: be.rxRight }
+      };
+
+      Object.keys(segs).forEach(key => {
+        const isAct = activePacket && activePacket.seg === key;
+        drawSeg(segs[key].p0, segs[key].p1, isAct, isAct ? activePacket.color : "#64748b");
+      });
+
+      return segs;
+    }
+
+    // 圖層 ③a：前端瀏覽器（雙列真實介面 + 防溢出網址框 + 實體 F5 按鍵）
+    function drawBrowser(box, state, depthX, depthY, isVertical) {
+      const { x, y, w, h } = box;
+      draw25DBox(x, y, w, h, depthX, depthY, "#fffdf9", "#cbd5e1", "#ffffff", "#1e293b", 2.3);
+
+      ctx.save();
+      // 第 1 列：細長視窗標題列（高 23px）
+      ctx.fillStyle = "#f1ece2";
+      safeRoundRect(x + 2, y + 2, w - 4, 23, 10);
+      ctx.fill();
+
+      const dotColors = ["#ff6b6b", "#ffd166", "#06d6a0"];
+      dotColors.forEach((col, i) => {
+        ctx.beginPath();
+        ctx.arc(x + 14 + i * 12, y + 13.5, 4, 0, Math.PI * 2);
+        ctx.fillStyle = col;
+        ctx.fill();
+        ctx.lineWidth = 1.1;
+        ctx.strokeStyle = "#1e293b";
+        ctx.stroke();
+      });
+
+      ctx.font = '700 12.5px -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", sans-serif';
+      ctx.fillStyle = "#475569";
+      ctx.textAlign = "right";
+      ctx.textBaseline = "middle";
+      ctx.fillText("使用者管理", x + w - 12, y + 14);
+
+      // 第 2 列：獨立網址列（高 32px）
+      const barY = y + 26;
+      ctx.fillStyle = "#f8f5ef";
+      ctx.fillRect(x + 2, barY, w - 4, 32);
+      ctx.beginPath();
+      ctx.moveTo(x + 2, barY + 32);
+      ctx.lineTo(x + w - 2, barY + 32);
+      ctx.lineWidth = 1.3;
+      ctx.strokeStyle = "#e2ddd4";
+      ctx.stroke();
+
+      // 右側實體 F5 重新整理按鍵
+      const f5W = 40;
+      const f5H = 24;
+      const f5X = x + w - f5W - 10;
+      const pressOffset = appState.f5PressT > 0 ? Math.sin(appState.f5PressT * Math.PI) * 3 : 0;
+      const f5Y = barY + 3 + pressOffset;
+      layoutCache.f5Rect = { x: f5X, y: f5Y, w: f5W, h: f5H };
+
+      safeRoundRect(f5X, f5Y + 2, f5W, f5H, 6);
+      ctx.fillStyle = "#94a3b8";
+      ctx.fill();
+      safeRoundRect(f5X, f5Y, f5W, f5H, 6);
+      ctx.fillStyle = pressOffset > 0.5 ? "#e2e8f0" : "#ffffff";
+      ctx.fill();
+      ctx.lineWidth = 1.8;
+      ctx.strokeStyle = "#1e293b";
+      ctx.stroke();
+
+      ctx.font = '800 13.5px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+      ctx.fillStyle = "#1e293b";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("F5", f5X + f5W / 2, f5Y + f5H / 2 + 0.5);
+
+      // 左側白色網址輸入框（右側與 F5 鍵保持至少 8px 安全間距）
+      const urlX = x + 10;
+      const urlY = barY + 4;
+      const urlW = Math.max(40, f5X - urlX - 8);
+      const urlH = 24;
+
+      safeRoundRect(urlX, urlY, urlW, urlH, 6);
+      ctx.fillStyle = "#ffffff";
+      ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = "#cbd5e1";
+      ctx.stroke();
+
+      // 使用 ctx.clip() + measureText() 徹底防止網址溢出白框
+      ctx.save();
+      safeRoundRect(urlX + 1, urlY + 1, urlW - 2, urlH - 2, 5);
+      ctx.clip();
+
+      const fullUrl = "localhost:3000/users";
+      const sizeCandidates = [14.5, 14, 13.5, 13, 12.5, 12, 11.5, 11];
+      let drawnText = "/users";
+      let drawnSize = 11.5;
+
+      for (const sz of sizeCandidates) {
+        ctx.font = `700 ${sz}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+        if (ctx.measureText(fullUrl).width <= urlW - 14) {
+          drawnText = fullUrl;
+          drawnSize = sz;
+          break;
+        }
+      }
+      ctx.font = `700 ${drawnSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+      ctx.fillStyle = "#334155";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillText(drawnText, urlX + 8, urlY + urlH / 2 + 0.5);
+      ctx.restore();
+
+      // 清單標題
+      const pad = 12;
+      ctx.font = '800 15px -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", sans-serif';
+      ctx.fillStyle = "#1e293b";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillText("使用者清單", x + pad, y + 76);
+
+      // 資料列
+      const list = state.feCount === 4 ? [...BASE_USERS, NEW_USER] : BASE_USERS;
+      const rowStartY = y + 92;
+      const rowH = Math.min(34, (h - 140) / 4);
+
+      for (let i = 0; i < 4; i++) {
+        const ry = rowStartY + i * (rowH + 5);
+        if (i < list.length) {
+          const u = list[i];
+          const isNew = i === 3 && state.feHighlightNew;
+          safeRoundRect(x + pad, ry, w - pad * 2, rowH, 6);
+          ctx.fillStyle = isNew ? "#d1fae5" : "#f8fafc";
+          ctx.fill();
+          ctx.lineWidth = isNew ? 2 : 1.2;
+          ctx.strokeStyle = isNew ? COLORS.ok : "#cbd5e1";
+          ctx.stroke();
+
+          ctx.font = '700 14.5px -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", sans-serif';
+          ctx.fillStyle = isNew ? "#065f46" : "#1e293b";
+          ctx.textAlign = "left";
+          ctx.fillText(`${u.id} ${u.name}`, x + pad + 8, ry + rowH / 2 + 0.5);
+
+          ctx.textAlign = "right";
+          ctx.fillStyle = isNew ? "#047857" : "#475569";
+          ctx.fillText(u.role, x + w - pad - 8, ry + rowH / 2 + 0.5);
+        } else {
+          safeRoundRect(x + pad, ry, w - pad * 2, rowH, 6);
+          ctx.setLineDash([5, 4]);
+          ctx.strokeStyle = "#cbd5e1";
+          ctx.lineWidth = 1.4;
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+      }
+
+      // 清單底部狀態訊息
+      const sbY = y + h - 36;
+      const toneColor =
+        state.feStatusTone === "ok" ? "#059669" :
+        state.feStatusTone === "err400" ? "#c2410c" :
+        state.feStatusTone === "err500" ? "#dc2626" :
+        state.feStatusTone === "post" ? "#b45309" :
+        state.feStatusTone === "get" ? "#2563eb" : "#475569";
+
+      const toneBg =
+        state.feStatusTone === "ok" ? "#ecfdf5" :
+        state.feStatusTone === "err400" ? "#fff7ed" :
+        state.feStatusTone === "err500" ? "#fef2f2" :
+        state.feStatusTone === "post" ? "#fffbeb" :
+        state.feStatusTone === "get" ? "#eff6ff" : "#f1f5f9";
+
+      safeRoundRect(x + pad, sbY, w - pad * 2, 26, 6);
+      ctx.fillStyle = toneBg;
+      ctx.fill();
+      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = toneColor;
+      ctx.stroke();
+
+      ctx.save();
+      safeRoundRect(x + pad + 2, sbY + 1, w - pad * 2 - 4, 24, 5);
+      ctx.clip();
+      ctx.font = '700 13.5px -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", sans-serif';
+      ctx.fillStyle = toneColor;
+      ctx.textAlign = "center";
+      ctx.fillText(state.feStatus, x + w / 2, sbY + 13.5);
+      ctx.restore();
+
+      ctx.restore();
+
+      // 下方膠囊標籤（垂直模式貼近下緣，避免與通道封包重疊）
+      drawPill(x + w / 2, y + h + (isVertical ? 14 : 26), `前端顯示：${state.feCount} 筆`, "#ffffff", "#1e293b", "#1e293b", isVertical ? 13 : 15);
+
+      return {
+        outerLeft: x,
+        outerRight: x + w + depthX,
+        outerTop: y + depthY,
+        outerBottom: y + h,
+        tip: "前端：呈現畫面與送出 API 請求"
+      };
+    }
+
+    // 圖層 ③b：後端應用伺服器（灰藍深岩金屬機櫃）
+    function drawGear(cx, cy, r, angle, teeth, fill) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(angle);
+      ctx.beginPath();
+      for (let i = 0; i < teeth; i++) {
+        const a0 = (i / teeth) * Math.PI * 2;
+        const a1 = ((i + 0.35) / teeth) * Math.PI * 2;
+        const a2 = ((i + 0.5) / teeth) * Math.PI * 2;
+        const a3 = ((i + 0.85) / teeth) * Math.PI * 2;
+        ctx.lineTo(Math.cos(a0) * r, Math.sin(a0) * r);
+        ctx.lineTo(Math.cos(a1) * (r + 5), Math.sin(a1) * (r + 5));
+        ctx.lineTo(Math.cos(a2) * (r + 5), Math.sin(a2) * (r + 5));
+        ctx.lineTo(Math.cos(a3) * r, Math.sin(a3) * r);
+      }
+      ctx.closePath();
+      ctx.fillStyle = fill;
+      ctx.fill();
+      ctx.lineWidth = 1.8;
+      ctx.strokeStyle = "#1e293b";
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.36, 0, Math.PI * 2);
+      ctx.fillStyle = "#2c3a4f";
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawBackend(box, state, depthX, depthY, isVertical) {
+      const { x, y, w, h } = box;
+      const isErr = state.stampColor === COLORS.err500 || state.stampColor === COLORS.err400;
+      const shakeX = isErr && !prefersReducedMotion && appState.animT < 0.65 ? Math.sin(performance.now() * 0.06) * 3 : 0;
+
+      ctx.save();
+      ctx.translate(shakeX, 0);
+      draw25DBox(x, y, w, h, depthX, depthY, "#3b4b63", "#2c3a4f", "#536785", "#1e293b", 2.3);
+
+      // 頂部深色路由顯示窗
+      const slotX = x + 11;
+      const slotY = y + 16;
+      const slotW = w - 22;
+      const slotH = 38;
+      safeRoundRect(slotX, slotY, slotW, slotH, 8);
+      ctx.fillStyle = state.apiActive ? "#0f172a" : "#1e293b";
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = state.apiActive ? state.apiColor : "#94a3b8";
+      ctx.stroke();
+
+      let routeFontSize = 14;
+      for (const sz of [14, 13, 12, 11]) {
+        ctx.font = `800 ${sz}px ui-monospace, "Segoe UI", Consolas, monospace`;
+        if (ctx.measureText(state.apiRoute).width <= slotW - 14) {
+          routeFontSize = sz;
+          break;
+        }
+      }
+      ctx.font = `800 ${routeFontSize}px ui-monospace, "Segoe UI", Consolas, monospace`;
+      ctx.fillStyle = state.apiActive ? "#f8fafc" : "#cbd5e1";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(state.apiRoute, slotX + slotW / 2, slotY + slotH / 2 + 1);
+
+      // 中央雙連動齒輪
+      const gY = y + h * 0.50;
+      drawGear(x + w * 0.39, gY, 20, appState.gearAngle, 8, state.gearActive ? "#93c5fd" : "#94a3b8");
+      drawGear(x + w * 0.65, gY + 13, 14, -appState.gearAngle * 1.33 + 0.3, 6, state.gearActive ? "#fde68a" : "#cbd5e1");
+
+      // 下方大型狀態印章框
+      const stX = x + 11;
+      const stY = y + h - 52;
+      const stW = w - 22;
+      const stH = 36;
+      safeRoundRect(stX, stY, stW, stH, 8);
+      ctx.fillStyle = state.stampColor || "#334155";
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = "#ffffff";
+      ctx.stroke();
+
+      ctx.font = '800 14.5px -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", sans-serif';
+      ctx.fillStyle = "#ffffff";
+      ctx.textAlign = "center";
+      ctx.fillText(state.stampText || "待機中", stX + stW / 2, stY + stH / 2 + 1);
+
+      ctx.restore();
+
+      drawPill(x + w / 2, y + h + (isVertical ? 14 : 26), "後端應用伺服器", "#ffffff", "#1e293b", "#1e293b", isVertical ? 13 : 15);
+
+      return {
+        outerLeft: x,
+        outerRight: x + w + depthX,
+        outerTop: y + depthY,
+        outerBottom: y + h,
+        tip: "後端：驗證資料並轉譯 SQL"
+      };
+    }
+
+    // 圖層 ③c：關聯式資料庫保險庫（深藍紫岩金屬）
+    function drawDatabase(box, state, depthX, depthY, isVertical) {
+      const { x, y, w, h } = box;
+      const isRollback = state.dbMode === "rollback";
+      const isRollbackDone = state.dbMode === "rollback_done";
+      const shakeX = isRollback && !prefersReducedMotion && appState.animT < 0.7 ? Math.sin(performance.now() * 0.06) * 4 : 0;
+
+      ctx.save();
+      ctx.translate(shakeX, 0);
+
+      draw25DBox(
+        x, y, w, h, depthX, depthY,
+        "#374162", "#28304d", "#4f5c87",
+        isRollback ? COLORS.err500 : "#1e293b",
+        isRollback ? 2.8 : 2.3
+      );
+
+      // 四角鉚釘
+      ctx.fillStyle = "#94a3b8";
+      [[x + 8, y + 8], [x + w - 8, y + 8], [x + 8, y + h - 8], [x + w - 8, y + h - 8]].forEach(([rx, ry]) => {
+        ctx.beginPath();
+        ctx.arc(rx, ry, 2.8, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // 強化玻璃資料表貨架
+      const winX = x + 12;
+      const winY = y + 18;
+      const winW = Math.max(106, w * 0.66);
+      const winH = h - 36;
+
+      safeRoundRect(winX, winY, winW, winH, 8);
+      ctx.fillStyle = "#f8fafc";
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = isRollback ? COLORS.err500 : "#94a3b8";
+      ctx.stroke();
+
+      ctx.font = '800 13.5px -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", sans-serif';
+      ctx.fillStyle = "#334155";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillText("ID 姓名", winX + 8, winY + 17);
+
+      const rowStartY = winY + 32;
+      const rowH = Math.min(35, (winH - 44) / 4);
+      const isInsert = state.dbMode === "insert";
+      const show4 = state.dbCount === 4;
+      const showTempRollbackRow = isRollback && appState.animT < 0.52;
+
+      for (let i = 0; i < 4; i++) {
+        const ry = rowStartY + i * (rowH + 5);
+        if (i < 3) {
+          const u = BASE_USERS[i];
+          safeRoundRect(winX + 6, ry, winW - 12, rowH, 6);
+          ctx.fillStyle = "#e8ecff";
+          ctx.fill();
+          ctx.lineWidth = 1.4;
+          ctx.strokeStyle = "#818cf8";
+          ctx.stroke();
+
+          ctx.font = '700 13.5px -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", sans-serif';
+          ctx.fillStyle = "#1e293b";
+          ctx.fillText(`${u.id} ${u.name}`, winX + 10, ry + rowH / 2 + 0.5);
+        } else if (show4) {
+          const slide = isInsert ? (1 - Math.min(1, appState.animT * 1.4)) * 20 : 0;
+          safeRoundRect(winX + 6 - slide, ry, winW - 12, rowH, 6);
+          ctx.fillStyle = "#d1fae5";
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = COLORS.ok;
+          ctx.stroke();
+
+          ctx.font = '700 13.5px -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", sans-serif';
+          ctx.fillStyle = "#065f46";
+          ctx.fillText(`${NEW_USER.id} ${NEW_USER.name}`, winX + 10 - slide, ry + rowH / 2 + 0.5);
+        } else if (showTempRollbackRow) {
+          safeRoundRect(winX + 6, ry, winW - 12, rowH, 6);
+          ctx.fillStyle = "#fee2e2";
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = COLORS.err500;
+          ctx.stroke();
+
+          ctx.font = '700 13.5px -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", sans-serif';
+          ctx.fillStyle = "#991b1b";
+          ctx.fillText(`${NEW_USER.id} 已還原`, winX + 10, ry + rowH / 2 + 0.5);
+        } else {
+          safeRoundRect(winX + 6, ry, winW - 12, rowH, 6);
+          ctx.setLineDash([5, 4]);
+          ctx.strokeStyle = "#94a3b8";
+          ctx.lineWidth = 1.4;
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+      }
+
+      // GET 唯讀柔光掃描
+      if (state.dbMode === "scan") {
+        const scanY = winY + 6 + (winH - 28) * (prefersReducedMotion ? 0.45 : appState.animT);
+        const grad = ctx.createLinearGradient(0, scanY - 8, 0, scanY + 20);
+        grad.addColorStop(0, "rgba(8, 145, 178, 0)");
+        grad.addColorStop(0.5, "rgba(8, 145, 178, 0.34)");
+        grad.addColorStop(1, "rgba(8, 145, 178, 0)");
+        ctx.fillStyle = grad;
+        ctx.fillRect(winX + 2, scanY - 8, winW - 4, 28);
+      }
+
+      // 右側銀灰圓形轉盤鎖栓
+      const dialCX = winX + winW + (w - (winX - x + winW)) / 2;
+      const dialCY = y + h * 0.48;
+      const dialR = Math.max(13, Math.min(21, (w - winW - 22) * 0.42));
+      const dialAngle = (isInsert || isRollback) ? -Math.sin(appState.animT * Math.PI) * 1.4 : 0;
+
+      ctx.save();
+      ctx.translate(dialCX, dialCY);
+      ctx.rotate(dialAngle);
+      ctx.beginPath();
+      ctx.arc(0, 0, dialR, 0, Math.PI * 2);
+      ctx.fillStyle = "#64748b";
+      ctx.fill();
+      ctx.lineWidth = 2.1;
+      ctx.strokeStyle = "#1e293b";
+      ctx.stroke();
+
+      for (let s = 0; s < 3; s++) {
+        const ang = (s / 3) * Math.PI;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(ang) * -dialR * 0.84, Math.sin(ang) * -dialR * 0.84);
+        ctx.lineTo(Math.cos(ang) * dialR * 0.84, Math.sin(ang) * dialR * 0.84);
+        ctx.lineWidth = 2.6;
+        ctx.strokeStyle = "#e2e8f0";
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // 資料庫上方還原提示膠囊
+      if (isRollback || isRollbackDone) {
+        drawPill(x + w / 2, y - 20, "交易失敗並還原至 3 筆", "#fee2e2", COLORS.err500, COLORS.err500, 14);
+      }
+
+      ctx.restore();
+
+      drawPill(x + w / 2, y + h + (isVertical ? 18 : 26), `資料庫實際：${state.dbCount} 筆`, "#ffffff", "#1e293b", "#1e293b", isVertical ? 13 : 15);
+
+      return {
+        outerLeft: x,
+        outerRight: x + w + depthX,
+        outerTop: y + depthY,
+        outerBottom: y + h,
+        tip: "資料庫：永久保存與交易還原"
+      };
+    }
+
+    // 圖層 ④（最上層！）：所有動態移動封包、方向箭頭與攔截標籤
+    function drawTopLayerPacket(packet, segs, corridorInfo) {
+      if (!packet || !segs[packet.seg]) return;
+
+      const isC1 = packet.seg === "fe-be" || packet.seg === "be-fe";
+      const corr = isC1 ? corridorInfo.c1 : corridorInfo.c2;
+      const seg = segs[packet.seg];
+      const ease = 1 - Math.pow(1 - Math.min(1, appState.animT), 3);
+
+      // 先量測兩行輕量膠囊的實際寬高（水平受限於通道寬度，垂直享有充裕水平寬度）
+      const maxAllowedW = corridorInfo.vertical ? 140 : Math.max(66, corr.span - 16);
+      const line1 = packet.line1;
+      const line2 = packet.line2 || "";
+
+      ctx.save();
+      ctx.font = '800 14px -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", sans-serif';
+      const w1 = ctx.measureText(line1).width;
+      const w2 = line2 ? ctx.measureText(line2).width : 0;
+      const pw = Math.min(maxAllowedW, Math.max(68, Math.max(w1, w2) + 22));
+      const ph = line2 ? (corridorInfo.vertical ? 38 : 44) : 32;
+
+      // 嚴格將封包中心座標限制（clamp）在獨立通道範圍內，確保絕不碰觸實體邊框
+      let cx, cy;
+      if (!corridorInfo.vertical) {
+        const minCx = corr.start + pw / 2 + 8;
+        const maxCx = corr.end - pw / 2 - 8;
+        const safeMidX = (corr.start + corr.end) / 2;
+        const startX = packet.seg === "fe-be" || packet.seg === "be-db" ? minCx : maxCx;
+        const rawCx = startX + (safeMidX - startX) * ease;
+        cx = minCx <= maxCx ? Math.max(minCx, Math.min(maxCx, rawCx)) : safeMidX;
+        cy = (seg.p0.y + seg.p1.y) / 2;
+      } else {
+        cx = (seg.p0.x + seg.p1.x) / 2;
+        const minCy = corr.start + ph / 2 + 6;
+        const maxCy = corr.end - ph / 2 - 6;
+        const safeMidY = (corr.start + corr.end) / 2;
+        const startY = packet.seg === "fe-be" || packet.seg === "be-db" ? minCy : maxCy;
+        const rawCy = startY + (safeMidY - startY) * ease;
+        cy = minCy <= maxCy ? Math.max(minCy, Math.min(maxCy, rawCy)) : safeMidY;
+      }
+
+      // 清楚的方向箭頭線段，從封包邊緣指向接收插槽
+      const goRightOrDown = packet.seg === "fe-be" || packet.seg === "be-db";
+      ctx.strokeStyle = packet.color;
+      ctx.fillStyle = packet.color;
+      ctx.lineWidth = 2.6;
+
+      if (!corridorInfo.vertical) {
+        const tipX = goRightOrDown ? corr.end - 2 : corr.start + 2;
+        const edgeX = goRightOrDown ? cx + pw / 2 + 2 : cx - pw / 2 - 2;
+        if ((goRightOrDown && tipX > edgeX + 6) || (!goRightOrDown && edgeX > tipX + 6)) {
+          ctx.beginPath();
+          ctx.moveTo(edgeX, cy);
+          ctx.lineTo(tipX, cy);
+          ctx.stroke();
+
+          // 箭頭三角形
+          const dir = goRightOrDown ? 1 : -1;
+          ctx.beginPath();
+          ctx.moveTo(tipX, cy);
+          ctx.lineTo(tipX - dir * 8, cy - 5);
+          ctx.lineTo(tipX - dir * 8, cy + 5);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+
+      // 膠囊立體陰影
+      const x = cx - pw / 2;
+      const y = cy - ph / 2;
+      ctx.fillStyle = "rgba(15, 23, 42, 0.24)";
+      safeRoundRect(x, y + 4, pw, ph, line2 ? 12 : ph / 2);
+      ctx.fill();
+
+      // 膠囊主體（最後繪製，絕對在最上層！）
+      ctx.fillStyle = packet.color;
+      safeRoundRect(x, y, pw, ph, line2 ? 12 : ph / 2);
+      ctx.fill();
+      ctx.lineWidth = 2.4;
+      ctx.strokeStyle = "#1e293b";
+      ctx.stroke();
+
+      // 膠囊文字
+      ctx.fillStyle = "#ffffff";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      if (line2) {
+        const lineFont = corridorInfo.vertical ? 12.5 : 13.5;
+        const lineOffset = corridorInfo.vertical ? 7.5 : 9;
+        ctx.font = `800 ${lineFont}px -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", sans-serif`;
+        ctx.fillText(line1, cx, cy - lineOffset);
+        ctx.fillText(line2, cx, cy + lineOffset + 1);
+      } else {
+        ctx.font = '800 14px -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", sans-serif';
+        ctx.fillText(line1, cx, cy + 0.5);
+      }
+      ctx.restore();
+    }
+
+    // ============================================================
+    // 6. 主動畫迴圈
+    // ============================================================
+    let lastTime = performance.now();
+
+    function tick(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      if (appState.animT < 1) {
+        appState.animT = Math.min(1, appState.animT + dt * 1.45);
+      }
+      if (appState.f5PressT > 0) {
+        appState.f5PressT = Math.max(0, appState.f5PressT - dt * 3.5);
+      }
+
+      const steps = getCurrentSteps();
+      const st = steps[appState.stepIndex].state;
+
+      if (st.gearActive && !prefersReducedMotion && appState.animT < 0.99) {
+        appState.gearAngle += dt * 3.2;
+      }
+
+      const W = layoutCache.width;
+      const H = layoutCache.height;
+      ctx.clearRect(0, 0, W, H);
+
+      // 圖層 ①：背景工程藍圖格線
+      drawBlueprintBg(W, H);
+
+      const safeTop = appState.topSafe;
+      const safeBottom = appState.bottomSafe;
+      const availH = Math.max(220, H - safeTop - safeBottom - 36);
+      const depthX = 12;
+      const depthY = -8;
+      const vertical = W < 650;
+
+      let feBox, beBox, dbBox, anchors, corridorInfo;
+
+      if (!vertical) {
+        const padX = Math.max(14, W * 0.025);
+        const innerW = W - padX * 2;
+
+        // 先預留兩條寬敞獨立動態通道（寬視窗 112–150px，較窄桌機/平板適度收斂至 82px+）
+        const targetCorr = Math.min(150, Math.max(82, innerW * 0.13));
+        const remainingForEntities = Math.max(410, innerW - targetCorr * 2 - depthX * 2);
+
+        // 維持瀏覽器略寬於後端與資料庫（例如 920px 時：瀏覽器≈248、後端≈184、資料庫≈202）
+        const feW = Math.min(256, remainingForEntities * 0.39);
+        const beW = Math.min(192, remainingForEntities * 0.29);
+        const dbW = Math.min(212, remainingForEntities * 0.32);
+
+        const actualGap = Math.max(76, (innerW - (feW + beW + dbW + depthX * 2)) / 2);
+
+        const hFe = Math.min(278, Math.max(216, availH * 0.80));
+        const hBe = Math.min(234, Math.max(192, hFe - 40));
+        const hDb = hFe;
+        const cy = safeTop + (availH - hFe) / 2 + 4;
+
+        feBox = { x: padX, y: cy, w: feW, h: hFe };
+        beBox = { x: feBox.x + feBox.w + depthX + actualGap, y: cy + (hFe - hBe) / 2, w: beW, h: hBe };
+        dbBox = { x: beBox.x + beBox.w + depthX + actualGap, y: cy, w: dbW, h: hDb };
+
+        const browserOuterRight = feBox.x + feBox.w + depthX;
+        const serverOuterLeft = beBox.x;
+        const serverOuterRight = beBox.x + beBox.w + depthX;
+        const dbOuterLeft = dbBox.x;
+
+        corridorInfo = {
+          vertical: false,
+          c1: { start: browserOuterRight, end: serverOuterLeft, span: serverOuterLeft - browserOuterRight },
+          c2: { start: serverOuterRight, end: dbOuterLeft, span: dbOuterLeft - serverOuterRight }
+        };
+
+        anchors = {
+          fe: { tx: { x: browserOuterRight, y: feBox.y + feBox.h * 0.38 }, rx: { x: browserOuterRight, y: feBox.y + feBox.h * 0.62 } },
+          be: {
+            rxLeft: { x: serverOuterLeft, y: beBox.y + beBox.h * 0.38 },
+            txLeft: { x: serverOuterLeft, y: beBox.y + beBox.h * 0.62 },
+            txRight: { x: serverOuterRight, y: beBox.y + beBox.h * 0.38 },
+            rxRight: { x: serverOuterRight, y: beBox.y + beBox.h * 0.62 }
+          },
+          db: { rx: { x: dbOuterLeft, y: dbBox.y + dbBox.h * 0.38 }, tx: { x: dbOuterLeft, y: dbBox.y + dbBox.h * 0.62 } }
+        };
+      } else {
+        // 窄視窗垂直堆疊配置（預留元件下方膠囊與通道高度，確保封包絕不重疊標籤）
+        const boxW = Math.min(312, W - 44);
+        const bx = (W - boxW) / 2;
+        const gap = Math.min(108, Math.max(92, availH * 0.14));
+        const boxAvailH = Math.max(520, availH - gap * 2);
+        const hFe = Math.max(216, Math.round(boxAvailH * 0.41));
+        const hBe = Math.max(152, Math.round(boxAvailH * 0.29));
+        const hDb = Math.max(164, Math.round(boxAvailH * 0.30));
+
+        feBox = { x: bx, y: safeTop, w: boxW, h: hFe };
+        beBox = { x: bx, y: feBox.y + hFe + gap, w: boxW, h: hBe };
+        dbBox = { x: bx, y: beBox.y + hBe + gap, w: boxW, h: hDb };
+
+        corridorInfo = {
+          vertical: true,
+          c1: { start: feBox.y + feBox.h + 34, end: beBox.y + depthY - 6, span: Math.max(38, (beBox.y + depthY) - (feBox.y + feBox.h) - 40) },
+          c2: { start: beBox.y + beBox.h + 34, end: dbBox.y + depthY - 6, span: Math.max(38, (dbBox.y + depthY) - (beBox.y + beBox.h) - 40) }
+        };
+
+        anchors = {
+          fe: { tx: { x: feBox.x + feBox.w * 0.35, y: feBox.y + feBox.h }, rx: { x: feBox.x + feBox.w * 0.65, y: feBox.y + feBox.h } },
+          be: {
+            rxLeft: { x: beBox.x + beBox.w * 0.35, y: beBox.y + depthY },
+            txLeft: { x: beBox.x + beBox.w * 0.65, y: beBox.y + depthY },
+            txRight: { x: beBox.x + beBox.w * 0.35, y: beBox.y + beBox.h },
+            rxRight: { x: beBox.x + beBox.w * 0.65, y: beBox.y + beBox.h }
+          },
+          db: { rx: { x: dbBox.x + dbBox.w * 0.35, y: dbBox.y + depthY }, tx: { x: dbBox.x + dbBox.w * 0.65, y: dbBox.y + depthY } }
+        };
+      }
+
+      // 圖層 ②：靜態虛線連接路徑
+      const segs = drawStaticConnectors(anchors, st.packet, vertical);
+
+      // 圖層 ③：三大 2.5D 實體及其底部膠囊標籤
+      const feBounds = drawBrowser(feBox, st, depthX, depthY, vertical);
+      const beBounds = drawBackend(beBox, st, depthX, depthY, vertical);
+      const dbBounds = drawDatabase(dbBox, st, depthX, depthY, vertical);
+      layoutCache.entities = [feBounds, beBounds, dbBounds];
+
+      // 圖層 ④（最上層！）：所有動態移動的 API / SQL 封包、箭頭與攔截標籤
+      drawTopLayerPacket(st.packet, segs, corridorInfo);
+
+      requestAnimationFrame(tick);
+    }
+
+    // 雙重 DOM ready 啟動確保高穩定渲染
+    function boot() {
+      resizeCanvas();
+      updateUI();
+      requestAnimationFrame(tick);
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", boot);
+    } else {
+      boot();
+    }
+  })();
+</script>
