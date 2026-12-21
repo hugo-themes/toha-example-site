@@ -415,6 +415,36 @@
   .slide-body-sandbox * { box-sizing: border-box; }
   .slide-body-sandbox img { max-width: 100%; height: auto; }
 
+  /* 互動式 content.html 全視窗免捲動版面配置 */
+  .slide-body-sandbox.slide-sandbox-fit {
+    max-width: 1440px;
+    margin: 0.75rem auto 0 auto;
+    padding: 0 1.5rem;
+  }
+  body.has-slide-sandbox-fit {
+    overflow: hidden !important;
+    height: 100dvh;
+  }
+  .slide-footer-nav.slide-footer-nav-compact {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 0.4rem 1.5rem;
+  }
+  @media (max-width: 960px) {
+    body.has-slide-sandbox-fit {
+      overflow-y: auto !important;
+      height: auto;
+    }
+    .slide-body-sandbox.slide-sandbox-fit {
+      margin: 1rem auto;
+      padding: 0 0.75rem;
+    }
+    .slide-footer-nav.slide-footer-nav-compact {
+      margin: 1rem auto 1.5rem auto;
+      padding: 0 0.75rem;
+    }
+  }
+
   /* ══════════════════════════════════════════════
      BOTTOM NAV
   ══════════════════════════════════════════════ */
@@ -784,6 +814,39 @@
       {{ end }}
     </nav>
     {{/* ── END BOTTOM NAV ── */}}
+    <script>
+      (function() {
+        var sandbox = document.querySelector('.slide-body-sandbox');
+        if (!sandbox) return;
+        var fitTarget = sandbox.querySelector('[data-fit-viewport="true"]');
+        if (!fitTarget) return;
+
+        var footerNav = document.querySelector('.slide-footer-nav');
+        sandbox.classList.add('slide-sandbox-fit');
+        if (footerNav) footerNav.classList.add('slide-footer-nav-compact');
+
+        function fitSandboxViewport() {
+          if (window.innerWidth <= 960) {
+            document.body.classList.remove('has-slide-sandbox-fit');
+            fitTarget.style.height = '';
+            return;
+          }
+          document.body.classList.remove('has-slide-sandbox-fit');
+          window.scrollTo(0, 0);
+          var rect = sandbox.getBoundingClientRect();
+          var footerH = footerNav ? footerNav.getBoundingClientRect().height : 0;
+          var available = window.innerHeight - rect.top - footerH - 4;
+          fitTarget.style.height = Math.max(400, Math.floor(available)) + 'px';
+          document.body.classList.add('has-slide-sandbox-fit');
+        }
+
+        fitSandboxViewport();
+        window.addEventListener('load', fitSandboxViewport);
+        window.addEventListener('resize', function() {
+          requestAnimationFrame(fitSandboxViewport);
+        });
+      })();
+    </script>
     {{ end }}
 
   </div>
