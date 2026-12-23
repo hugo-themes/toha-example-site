@@ -11,6 +11,20 @@ section:
 # Your experiences
 experiences:
 - company:
+    name: Proton
+    url: "https://proton.me/"
+    location: Taipei, Taiwan (previously Paris, France)
+    logo: /images/sections/experiences/proton-logo.png
+    overview: Proton is a Swiss privacy-tech company building end-to-end encrypted services (Proton Mail, VPN, Drive, Pass, Calendar), with a mission to make privacy the default online.
+  positions:
+  - designation: Senior Data Analyst
+    start: Nov 2025
+    responsibilities:
+    - Deliver product and marketing insights to Growth teams across the Proton portfolio
+    - Design and analyse A/B tests, from hypothesis to recommendation
+    - Build governed, self-serve metrics and dashboards on ClickHouse and Metabase
+
+- company:
     name: Original Games
     url: "https://originalgames.io/"
     location: Remote
@@ -22,6 +36,7 @@ experiences:
   positions:
   - designation: Senior Data Analyst
     start: Feb 2025
+    end: Oct 2025
     responsibilities:
     - Analyze player behavior and design A/B tests to improve gameplay, retention, and monetization, turning data into actionable insights to enhance the overall player experience
     - Support the Marketing and User Acquisition teams by delivering performance insights, optimizing campaigns, and helping guide strategic decisions.
